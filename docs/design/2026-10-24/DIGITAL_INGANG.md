@@ -1,81 +1,68 @@
-# Digital videoingång från C5VRX: sex datatrådar och en klocka i stället för DAC och TVP
+# Digital video input from C5VRX: six data wires and a clock instead of DAC and TVP
 
-**Körschema för måndag 26 oktober:** [fryst firmware, kontrollerade filer och koppling](../../bench/MANDAG_2026-10-26.md). Det provet använder fortfarande `388d2d1` + privat GPIO2-patch. Texten nedan är underlaget från 24 oktober; dess krav på M6:s B-logg/fältdump och ett omedelbart godkänt A/B-diversityprov gäller inte den byggda M4-toppen. Hälsogrinden och mätuttaget behöver separat arbete (arbetsplan uppgift 69).
+For the Oct 26 run, see [frozen firmware, verified files and wiring](../../bench/MANDAG_2026-10-26.md). That test used `388d2d1` plus private GPIO2 clock patch. This Oct 24 design note predates the Oct 28 measured wiring correction. Its original J5-3 table entry is unsafe: the position called J5-3 was found to be GND on the board; D4/bit 0 must go to the Tang pad printed **76**, with power off and continuity verified first. See [measured results and current next steps](../../bench/DIGITAL_B_RESULTAT_2026-10-27.md) and the [corrected guide](../../bench/GUIDE_DIGITAL_B_2026-10-26.md). This note's M6 B-log/field-dump and immediate A/B-diversity criteria do not apply to the built M4 top; health gate and measurement tap require separate work (plan task 69).
 
-Underlag 2026-10-24 (Fable) för uppgift 63–66. Ägarens fråga: kan C5VRX med små ändringar ge en perfekt bild hos oss? Svaret avgörs av två saker som går att skilja åt: vad mottagaren själv levererar (dess tak) och vad vår väg från den gör med det (vår förlust). I dag går vägen genom en 6-bitars motstånds-DAC på kopplingsplatta och en TVP5150 som tappar färglåset. Den här noten beskriver vägen där FPGA:n tar samplen direkt.
+Prepared 2026-10-24 (Fable), tasks 63–66. Owner asked whether small C5VRX changes could produce a perfect picture. Separate the receiver's own output ceiling from loss in our path. At the time, the path used a six-bit resistor DAC on a breadboard and TVP5150 that lost color lock. This document proposes direct FPGA sampling.
 
-## Vad källkoden säger (C5VRX-5, commit `388d2d1`, läst 2026-10-24; GPL-3.0, inget kopierat)
+## C5VRX source facts
 
-| Sak | Fakta | Var |
+Read from C5VRX-5 commit `388d2d1` on 2026-10-24. GPL-3.0; no code copied into this repository.
+
+| Item | Fact and source |
+|---|---|
+| Video output | PARLIO TX; 40 MHz clock, 8-bit width; pins `{23,24,11,12,8,9,-1,-1}` = XIAO D4–D9, LSB first; data changes on falling edge; clock output disabled (`clk_out_gpio_num=-1`). `main/transport.c`, `prepare_tx()` |
+| Signal | FM-demodulated composite (sync, burst and luma with color carrier), six of eight lanes used. `main/transport.c`, demodulator programs `u85q*.bsasm` |
+| Receiver resolution | 4-bit I + 4-bit Q (“ultrafine Q4/I4”) from Wi-Fi chip diagnostic bus, 40 MS/s into PARLIO RX; pads GPIO 1,0,25,7,10 (=D0,D1,D2,D3,D10) and 5,3,4 (rear JTAG pads). `main/rf.c`, `main/transport.c` |
+| Spare pad at that revision | GPIO2/MTMS, rear pad. Sync-wheel output probe mirrors DATA4 there and refuses if occupied (`mirror_occupied`). `main/sync_output_probe.c` |
+| Levels | OUTPUT 0–9; 9 is “low swing,” halves noise/clipping but requires sensitive sync. `main/control.c`, `main/menu.c` |
+| Self-interference | DAC and PARLIO clock near antenna input raise noise floor; measured with console key N. `main/calibration.c` |
+| Console | ESP-IDF standard console over USB-JTAG, no DTR/RTS handling and no UART. `sdkconfig.defaults`, `main/` |
+| Black box | Per-second C/N, dBm level, sync-window fraction, dropout category, gain, DC servo, AFC, H/V lock percent, longest H dropout; CSV via web page. `main/flightlog_format.h`, `web/flight-log.js` |
+
+Seeed XIAO ESP32-C5 pin map: D0=GPIO1, D1=GPIO0, D2=GPIO25, D3=GPIO7, D4=GPIO23, D5=GPIO24, D6=GPIO11, D7=GPIO12, D8=GPIO8, D9=GPIO9, D10=GPIO10; MTMS/MTDI/MTCK/MTDO are rear pads ([Seeed reference](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/)). At that revision C5VRX occupies all 11 edge pins; proposed clock used MTMS. Later firmware routing differs; use current bench guide/results, not this old table, for wiring.
+
+## Private firmware change (outside our repositories)
+
+One line in `prepare_tx()`: `.clk_out_gpio_num = 2` behind compile flag `C5VRX_CLK_OUT_GPIO`; otherwise unchanged. Sync-wheel probe sees occupied pad and declines, so run with sync wheel disabled using console `U` (saved). FPGA performs sync extraction on raw demodulated signal. Built in WSL with ESP-IDF 6.0.2; `FIRMWARE` row marks tree dirty. Flash via web flasher “Local File” (app at `0x10000` per `partitions.csv`) or esptool. A UART status row (owner's item 1) is a separate later request, preferably upstream.
+
+## Proposed FPGA work, tasks 64–66
+
+1. **`cvbs_capture` (task 64): samples in, luma out.** 40 MHz domain from PIN80; plain I/O-cell input register, no CE (lesson from task 49). Track sync-tip and back-porch levels (min/mean followers); horizontal sync leading edge starts lines; serrations/equalizing pulses start fields. Keep current line numbering (restart in vertical blank, infer F from arrival via `field_phase.v`). Resample 40→13.5 MS/s (80:27) using linear interpolation; scale measured levels to Y 16–235; Cb=Cr=128. Emit same `chan_capture` word format (360 words/line) so `mix_chan`, mixer and field memory remain unchanged. Reference model `cvbs_capture_ref.py`: synthetic NTSC composite at 40 MS/s, six bits, configurable noise/level faults, word-for-word tests; negative controls wrong sync level, missing serration, short line. Build as M4 variant (`DIGIN=1`), A=TVP, B=digital.
+2. **Color (task 65):** 40 MS/s gives 11.2 samples per color-subcarrier period. Measure burst phase per line (sine/cosine correlation with 3.579545 MHz NCO), separate chroma via 1H comb/notch, demodulate Cb/Cr, low-pass and decimate to 4:2:2. Add color bars to model; measure per-bar color error and phase noise. This checks whether C5VRX burst phase is stable against sync: stable phase yields stable color; wander becomes measurable.
+3. **Comparison (task 60b/c with this path):** same camera image through TVP and direct digital paths; use `bench quality` and field dump to compare snow, color stability and dropouts. This answers owner's question.
+4. **Rev B (task 66):** if digital route is viable, connect XIAO modules directly to board via this bus; TVP/crystal remain only for RX5808 or may be removed. Proposal only; no build.
+
+## Ceiling and risks
+
+- Receiver demodulator has 4-bit IQ; clean-link grain is set by it, not our FPGA. Goggles users report it is adequate for flight; step 3 measurement is needed for numbers.
+- If PARLIO clock on MTMS is gated between DMA transfers (IDF `clk_gate_en` is off and stream is continuous), short gaps can be handled by FIFO. Otherwise recover clock from data in FPGA, more work.
+- Tang PIN80 is clock input. Sample bus in that domain, cross to 27 MHz/SDRAM domain through existing FIFO, check timing margin in build.
+- With sync wheel off, raw signal has unrepaired sync pulses; our sync extraction must tolerate gaps. Same requirement as RX5808 path; model with noise.
+- Self-interference remains on XIAO.
+
+## Owner decisions
+
+| # | Question | Decision |
 |---|---|---|
-| Videoutgång | PARLIO TX, utklocka 40 MHz, databredd 8, stift `{23, 24, 11, 12, 8, 9, -1, -1}` = XIAO D4–D9, LSB först, data skiftas på negativ flank, klockutgång avstängd (`clk_out_gpio_num = -1`) | `main/transport.c`, `prepare_tx()` |
-| Innehåll | FM-demodulerad komposit (synk, burst, luma med färgbärvågen), 6 bitar använda av 8 lanes | `main/transport.c`, demodulatorprogrammen `u85q*.bsasm` |
-| Mottagarens upplösning | 4 bitar I och 4 bitar Q ("ultrafine Q4/I4") från Wi-Fi-kretsens diagnostikbuss, 40 MS/s in i PARLIO RX; pads GPIO 1, 0, 25, 7, 10 (= D0, D1, D2, D3, D10) och 5, 3, 4 (JTAG-pads på baksidan) | `main/rf.c`, `main/transport.c` |
-| Ledig pad | GPIO2 (MTMS, baksidan). Synkhjulets utgångsprob speglar DATA4 dit och vägrar om paden är upptagen ("mirror_occupied") | `main/sync_output_probe.c` |
-| Nivåer | OUTPUT 0–9; 9 = "low swing: halverar brus och klippning, kräver känslig synk" | `main/control.c`, `main/menu.c` |
-| Egenstörning | DAC:en och PARLIO-klockan intill antenningången höjer brusgolvet; mäts med konsoltangent N | `main/calibration.c` |
-| Konsol | ESP-IDF:s standardkonsol på USB-JTAG-porten, ingen DTR/RTS-hantering, ingen UART | `sdkconfig.defaults`, `main/` |
-| Blackbox | per sekund: C/N, nivå i dBm, andel fönster med synk, avbrottskategori, förstärkning, DC-servo, AFC, H/V-lås i procent, längsta H-avbrott; CSV från webbsidan | `main/flightlog_format.h`, `web/flight-log.js` |
+| C1 | Digital input next Core track before Rev A schematic round 2 | Yes; task 64 first, task 65 when 64 produces picture |
+| C2 | Use decoder B pins for prototype digital input | Yes; RX5808 stays on A |
+| C3 | Keep firmware build private/outside repos until license decision | Yes; put build notes/patch as text here, not repo code |
+| C4 | Wire to XIAO MTMS pad | Owner solders fine wire to rear pad |
 
-Stiftkartan är Seeeds ([XIAO ESP32-C5 getting started](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/)): D0 = GPIO1, D1 = GPIO0, D2 = GPIO25, D3 = GPIO7, D4 = GPIO23, D5 = GPIO24, D6 = GPIO11, D7 = GPIO12, D8 = GPIO8, D9 = GPIO9, D10 = GPIO10; MTMS/MTDI/MTCK/MTDO är pads på baksidan. Alla elva kantstift är alltså upptagna av C5VRX; klockan får MTMS.
+## Status at 2026-10-24
 
-## Firmwareändringen (privat bygge, utanför våra repon)
+- **Firmware (63):** built with ESP-IDF 6.0.2 from `388d2d1` plus clock line; files/flash directions in `bench-logs/c5vrx-clkout-2026-10-24/`. Not flashed yet.
+- **FPGA step 1 (64):** `cvbs_capture.v` on Core branch `digin/cvbs-capture` (`6b845e8`), bit-exact to model in three cases (clean frame, noise with missing sync and short line, no comb filter as negative control). M4 `DIGIN=1` built: 6,822 LUT4, 31 BSRAM, 40 MHz domain meets 84.5 MHz after three-stage luma pipeline. Bitstream `6b845e8/m4_dual_mix_digin.fs` on bench branch. Quick suite 720 green; full suite was to run before merge.
+- Model: synthetic bars give line lengths 1715–1717 bytes (mixer tolerance ±2), all rows 360 words, line numbering 0–243 and 0–242 per field; missing sync marks one line bad and numbering continues; 300-sample phase jump relocks in four lines. Level follower within three codes of synthetic levels.
+- Planned Monday test: power-cycle/flash XIAO, disable sync wheel, clock from MTMS, six data wires to J5 per then-current table, load `m4_dual_mix_digin.fs`; LED 2 and B picture expected with A absent, then compare with `bench quality` and B/A field dump. This mapping was later corrected; see warning above.
 
-En rad i `prepare_tx()`: `.clk_out_gpio_num = 2` bakom en kompileringsflagga (`C5VRX_CLK_OUT_GPIO`), annars oförändrat. Synkhjulets prob ser paden upptagen och avstår av egen kraft; bygget körs därför med synkhjulet av (konsol `U`, sparas), vilket också är vad vi vill: FPGA:n gör sin egen synkbehandling på den råa demodulerade signalen. Bygget görs med ESP-IDF 6.0.2 i WSL; `FIRMWARE`-raden märker trädet som ändrat. Flashas med webbflasharens "Local File" (appen på 0x10000 enligt `partitions.csv`) eller esptool. Det är allt som behövs på XIAO-sidan för att prova. En statusrad på UART (ägarens punkt 1) är en separat, senare ändring och i första hand en önskan uppströms.
+## Upstream and status, 2026-10-26 morning (Fable)
 
-## Kopplingen
-
-| XIAO | Signal | Tang Nano 20K (dekoder B:s plats, `BRINGUP.md`) |
-|---|---|---|
-| MTMS-pad (GPIO2), tunn tråd lödd på baksidan | sampelklocka 40 MHz | J5-4 (PIN80, GCLKT: klockingång) |
-| D4 | bit 0 | J5-3 (PIN76) |
-| D5 | bit 1 | J5-5 (PIN42) |
-| D6 | bit 2 | J5-6 (PIN41) |
-| D7 | bit 3 | J5-10 (PIN48) |
-| D8 | bit 4 | J5-12 (PIN49) |
-| D9 | bit 5 | J5-13 (PIN86) |
-| GND | jord | GND |
-
-3,3 V-logik på båda sidor, korta trådar (40 MHz). DAC-motstånden kan sitta kvar parallellt under övergången; TVP-modulen och RCA:n behövs inte för den här vägen. Dekoder A (TVP, RX5808 när de kommer) är orörd: det ger första riktiga diversity-provet, analog A mot digital B från samma kamera.
-
-## FPGA-sidan, i steg
-
-1. **`cvbs_capture` (uppgift 64): samplen in, luma ut.** Klockdomän 40 MHz från PIN80 (ren vippa i I/O-cellen, inget CE: lärdomen från uppgift 49). Synkseparering på samplen: synktoppens nivå och bakporschens nivå mäts löpande (min- och medelföljare), H-pulsens framflank ger radstart, serrations- och utjämningspulserna ger fältstart; radnummer räknas som i dag (omstart vid vertikal släckning, F ur ankomsttiden via `field_phase.v`). Omsampling 40 → 13,5 MS/s (80:27) med linjär interpolation, nivåskalning till Y 16–235 ur de mätta nivåerna, Cb = Cr = 128. Utmatning i samma ordformat som `chan_capture` ger (360 ord per rad), så att `mix_chan`, mixern och fältminnet inte ändras. Modell `cvbs_capture_ref.py`: syntetisk komposit ur en testbild (NTSC-timing, 40 MS/s, 6 bitar, valbart brus och nivåfel), testbänk jämför ord för ord; negativa kontroller: fel synknivå, saknad serration, för kort rad. Byggt i en M4-variant (`DIGIN=1`) med A = TVP, B = digital.
-2. **Färg (uppgift 65).** 40 MS/s är 11,2 sampel per färgbärvågsperiod. Burstfasen mäts per rad (korrelation mot sinus/cosinus med NCO på 3,579545 MHz), kromat separeras med 1H-kamfilter eller notch, demoduleras till Cb/Cr, lågpassas och dec imeras till 4:2:2. Modellen utökas med färgstaplar; testet mäter färgfel per stapel och fasbrus. Här syns också om C5VRX:s burst är fasstabil mot dess synk: en fast fas ger stabil färg, en vandrande fas ger siffror på hur mycket.
-3. **Jämförelse (uppgift 60 b och c med den här vägen).** Samma kamerabild genom TVP-vägen och den digitala vägen, mätt med `bench quality` och fältdumpen: snö, färgstabilitet, avbrott. Det är svaret på ägarens fråga.
-4. **Rev B (uppgift 66).** Om den digitala vägen håller: XIAO-moduler direkt på kortet via den här bussen, TVP och kristall bara för RX5808-kanaler eller inte alls. Underlag, inget bygge.
-
-## Taket och riskerna
-
-- **Taket:** 4-bitars IQ i demodulatorn. Grynet i en ren länk sätts av det, inte av oss. Goggle-användarnas omdöme säger att det räcker för flygning; mätningen i steg 3 säger vad det är i siffror.
-- **Klockan på MTMS:** om PARLIO:s klockutgång visar sig vara grindad mellan DMA-överföringar (IDF:s `clk_gate_en` är av, strömmen är kontinuerlig) klarar vi korta luckor med en FIFO; annars är reservvägen klockåtervinning ur datan i FPGA:n, mer arbete.
-- **40 MHz in på Tang:** PIN80 är klockingång; databussen samplas i den domänen och korsar till 27/SDRAM-domänen genom FIFO som i dag. Marginalerna kontrolleras i bygget.
-- **Synkhjulet av:** den råa signalen har inga reparerade synkpulser; vår synkseparering måste tåla luckor. Det är samma krav som för RX5808-vägen och mäts i modellen med brus.
-- **Egenstörningen:** oförändrad; den sitter på XIAO:n.
-
-## Ägarens beslut
-
-| # | Fråga | Förslag |
-|---|---|---|
-| C1 | Digitalingången som nästa Core-spår före rev A schemavarv 2 | ja; 64 först, 65 när 64 ger bild |
-| C2 | Dekoder B:s stift till digitalingången i prototypen | ja; RX5808 får A tills vidare |
-| C3 | Firmwarebygget privat, utanför repona, tills licensfrågan tas | ja; byggbeskrivning och patch som text i den här noten, inte kod i repona |
-| C4 | Tråd på MTMS-paden på XIAO:n | ägaren löder (tunn tråd, baksidan) |
-
-## Status 2026-10-24
-
-- **Firmware (63):** byggd med ESP-IDF 6.0.2 ur `388d2d1` plus klockraden; filer och flashanvisning i `bench-logs/c5vrx-clkout-2026-10-24/`. Inte flashad.
-- **FPGA-sidan (64), steg 1:** `cvbs_capture.v` på Core-grenen `digin/cvbs-capture` (`6b845e8`), bit för bit mot modellen i tre fall (ren bildruta, brus med saknad synk och kort rad, utan kamfilter som negativ kontroll). M4 med `DIGIN=1` byggt: 6 822 LUT4, 31 BSRAM, 40 MHz-domänen klarar 84,5 MHz efter att luma-vägen pipelinats i tre steg. Bitströmmen `6b845e8/m4_dual_mix_digin.fs` på bänkgrenen. Snabbsviten 720 gröna; hela sviten kör inför sammanslagningen.
-- **Vad modellen säger om vägen:** med syntetiska staplar blir radlängden 1715–1717 byte (mixerns tolerans ±2), alla rader 360 ord, numreringen 0–243 och 0–242 per fält, en saknad synk ger en rad märkt dålig och numreringen går vidare, ett fashopp på 300 sampel låser om på fyra rader. Nivåföljaren hamnar inom tre koder från de syntetiska nivåerna.
-- **Måndag:** strömbrytning av XIAO:n, flash, synkhjulet av, tråden på MTMS, sex datatrådar och klockan till J5 enligt tabellen, `m4_dual_mix_digin.fs`: lysdiod 2 ska lysa (rader från B) och bilden från B ska synas när A saknas. Därefter `bench quality` och fältdumpen på B mot A.
-
-## Uppströms och status 2026-10-26 (förmiddag, Fable)
-
-- **Twotoz svar på #256 (2026-10-24 kväll):** GPIO2 går för klockan; implementerat i PR #257 som byggval (menuconfig "C5VRX digital video tap", valet `C5VRX_OUT_DAC6_CLOCK`); 8-bitars precision kräver omarbetad LUT ("worth exploring"); bursten bevaras från signalen, inte regenererad, så färglås utlovas inte; ingen DTR-grind, troligen USB-serial-JTAG:s resetlogik. PR:ens README: öppna konsolen med DTR och RTS falska och utan resetsekvens. Twotoz slår ihop när vi bekräftat att klockan fungerar mot FPGA:n.
-- **Flasharens "PR #257" har klockan av:** Kconfig-standard är `C5VRX_OUT_DAC6`, CI bygger klockvarianten bara som kompileringskontroll och paketerar standardbygget. Eget bygge av PR-huvudet `41d0935` med `CONFIG_C5VRX_OUT_DAC6_CLOCK=y` (ESP-IDF 6.0.2, orörd källa, byggt i WSL): `bench-logs/c5vrx-pr257-clock-2026-10-26/` med README, SHA256SUMS och `flash_args`; appen har texten `SAMPLE_CLOCK` för `T`-raden och ingen synkhjulstext. Partitionstabellen är byte för byte den från 24 oktober, så appen ensam på 0x10000 räcker på ett kort som redan kör C5VRX-5.
-- **Stiftkonflikt uppströms:** `main` `19846fb` (2026-10-25) flyttar IQ-loopbackens I-LSB från D10 till GPIO27 och Q-tecknet från D3 till GPIO2, för att frigöra D10 och D3 till DAC-bit 7 och 8 på rev B/C-kortet. PR #257 är byggd på `main` före det och kan inte slås ihop utan ett annat klockstift eller flyttat Q-tecken; det är Twotoz val. Vår tråd på MTMS gäller PR #257-bygget och det privata bygget.
-- **Rev B/C uppströms (`hardware/C5VRX_JACK_DIY_V2`, `_V3`):** Fat Shark-bärare för XIAO med R8 15 kΩ (D10, bit 7) och R9 33 kΩ (D3, bit 8) som DNP bakom lödbryggor, i rev C en Schottky 1N5819 i stället för lödbryggan för matningen; "wider output requires matching firmware", inte byggt eller mätt. Kconfig i PR #257 har `C5VRX_OUT_DAC7_CLOCK` (D10 + klocka) och `C5VRX_OUT_DAC8` (D10 och GPIO2, ingen klocka); båda stoppar bygget tills PR #259 är inne, och P64 skickar fortfarande 6-bitars koder.
-- **Övrigt uppströms:** `docs/P64.md` (U80P64-R1 enda demodulatorn sedan 2026-10-23, 64 fasstadier, LUT med DAC-bitar 0..5), `docs/P64_LOWCN.md` (sökning efter svagsignalstabeller, bara simulering), `docs/PR254_PHY_FINDINGS.md` (11p-baslinjen: 0,2–0,4 dB lägre brusvarians, uttryckligen ingen mätt känslighet), öppna PR #274 och #275 (flasha ett kört kort från webbläsaren respektive kommandoraden utan BOOT-knappen, JulienChagnon), #273 (känslighetslabb med konsolens `S`).
-- **Mixern med digital B utan TVP-status (uppgift 69):** `dec_bad.v` ger `nolock_b = 1` när TVP B:s status saknas, och `mix_chan` märker B:s rader dåliga. `line_mixer.v` visar ändå en ensam dålig rad när den förra visade raden också var dålig ("in a run of such lines only the first is left out"), så första bilden från B kommer, minus den första raden i varje följd; hjärtslaget blinkar 4 Hz. Riktig hälsa för B (låset i `cvbs_capture`) görs i 69.
-- **Bänken:** Tangs BL616-brygga tyst igen (0 byte på 25 s efter omflash av M6; USB-återställning från WSL utan verkan); strömbrytning i kväll. Krävs inte för M4-provet (ingen UART i M4). Tang är kvar i WSL (`1-1`), XIAO:n är Windows (COM5).
-- **Uppgift 69 (2026-10-26 förmiddag, Fable):** `cvbs_capture.v` lämnar ut svänghjulets lås (`lock`); `mixer2.v` med `B_DIGITAL` tar `~lock` som kanal B:s `ext_bad` i stället för TVP-statusen och lämnar ut `b_lock`; M4 med `DIGIN=1` räknar B:s lås i hjärtslaget och RX5808-avstämningen. Modellen spårar låset och RTL:n byter 2–3 klockor efter modellens sampel; negativa kontroller: platt nivå låser aldrig, försvunnen synk släpper efter fyra svänghjulsrader, BT.656-bygget av mixern behåller statusingången. Core-grenen `digin/b-lock` `2fdc82e`, hela sviten 889 gröna, sammanslagen som `c5e66c2`; bitströmmen `2fdc82e/m4_dual_mix_digin.fs` (6 864 LUT4, `mix.b_clk` 99,7 MHz). Kvar i 69: mätuttaget för B (fältdump och parning).
+- Twotoz replied to #256 on Oct 24: GPIO2 clock implemented in PR #257 as build option/menuconfig (“C5VRX digital video tap”, `C5VRX_OUT_DAC6_CLOCK`). Eight-bit precision would require LUT rewrite (“worth exploring”). Burst is preserved from signal, not regenerated, so color lock is not promised. No DTR gate; likely USB serial-JTAG reset logic. PR README says open console with DTR/RTS false and no reset sequence. Twotoz will merge after clock confirmed against FPGA.
+- Web flasher “PR #257” has clock disabled: Kconfig default is `C5VRX_OUT_DAC6`; CI compiles clock variant only as check and packages default. Private PR-head build `41d0935` with `CONFIG_C5VRX_OUT_DAC6_CLOCK=y` (ESP-IDF 6.0.2, clean source) is in `bench-logs/c5vrx-pr257-clock-2026-10-26/` with README, SHA256SUMS, `flash_args`; app adds `SAMPLE_CLOCK` to `T` row and has no sync-wheel text. Partition table is byte-identical to Oct 24 package, so app-only at 0x10000 works on existing C5VRX-5.
+- **Upstream pin conflict:** `main` `19846fb` (Oct 25) moves IQ I-LSB from D10 to GPIO27 and Q-sign from D3 to GPIO2, freeing D10/D3 for rev B/C DAC bits 7/8. PR #257 predates it and cannot merge without another clock pin or moving Q-sign; Twotoz decides. Our MTMS wire applies to PR #257 and private build.
+- **Rev B/C upstream** (`hardware/C5VRX_JACK_DIY_V2`, `_V3`): Fat Shark carrier for XIAO; R8 15 kΩ (D10, bit 7) and R9 33 kΩ (D3, bit 8) DNP behind solder bridges; rev C uses 1N5819 Schottky instead of bridge for power. “Wider output requires matching firmware”; not built/measured. PR #257 Kconfig has `C5VRX_OUT_DAC7_CLOCK` (D10+clock) and `C5VRX_OUT_DAC8` (D10/GPIO2, no clock); both block build until PR #259, while P64 remains six-bit.
+- Other upstream notes: `docs/P64.md` (U80P64-R1 only demodulator since Oct 23, 64 phase states, LUT DAC bits 0–5); `docs/P64_LOWCN.md` weak-signal LUT search is simulation only; `docs/PR254_PHY_FINDINGS.md` 11p baseline has 0.2–0.4 dB lower noise variance, explicitly no measured sensitivity. Open PRs #274/#275: flash a running board from browser/CLI without BOOT button (JulienChagnon); #273 sensitivity lab with console `S`.
+- **Digital B without TVP status (task 69):** `dec_bad.v` sets `nolock_b=1` when TVP B status absent; mixer marks B lines bad. `line_mixer.v` still shows a lone bad line when previous output line was also bad (“in a run of such lines only the first is left out”), so first B picture appears with first line in each run omitted; heartbeat 4 Hz. Real B health (from `cvbs_capture` lock) is task 69.
+- Tang BL616 bridge silent again (0 bytes/25 s after M6 reflash; WSL USB reset ineffective); power-cycle in evening. Not needed for M4 (no UART). Tang attached in WSL (`1-1`), XIAO on Windows (COM5).
+- **Task 69 completed Oct 26 morning:** `cvbs_capture.v` exposes flywheel lock; `mixer2.v` with `B_DIGITAL` uses `~lock` as channel B `ext_bad`, not TVP status, and exposes `b_lock`; M4 `DIGIN=1` counts B lock in heartbeat and RX5808 tuning. Model tracks lock; RTL changes 2–3 clocks after model sample. Negative controls: flat level never locks, missing sync unlocks after four flywheel lines, BT.656 mixer retains status input. Core branch `digin/b-lock` `2fdc82e`, full suite 889 green, merged as `c5e66c2`; bitstream `2fdc82e/m4_dual_mix_digin.fs` (6,864 LUT4, `mix.b_clk` 99.7 MHz). Remaining task 69 work: B measurement tap (field dump and pairing).

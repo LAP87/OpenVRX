@@ -17,7 +17,7 @@ and simulated, not tried on the board. Start with [the bench from the computer](
 
 | Repo | Role |
 |---|---|
-| `OpenVRX` (this) | Hub: overview, research notes (`research/`, Swedish), bench notes (`docs/`), [REVIEW.md](REVIEW.md) |
+| `OpenVRX` (this) | Hub: overview, research notes (`research/`), bench notes (`docs/`), [Open review questions](REVIEW.md) |
 | `OpenVRX-Core` | Gateware (Verilog, Tang Nano 20K / GW2AR-18), Python reference models, cocotb tests |
 | `OpenVRX-Puck` | The puck product: rev A decoder-board schematic (SKiDL script), concept docs; Core as submodule in `core/` |
 
@@ -146,7 +146,7 @@ gateware/build.sh m6_puck_proto
   The development machine has frozen under parallel builds.
 - Keep numbers honest: say "simulated", "built" or "measured on hardware",
   never blur them. Update `gateware/README.md` status and test counts.
-- Comments and code in English; long-form design notes are in Swedish.
+- Comments, code and long-form design notes are in English.
 
 ## Writing anything a person will read
 
@@ -192,7 +192,7 @@ like AI output.
 
 ## Open work (see REVIEW.md for the risks)
 
-- The plan: [docs/ARBETSPLAN.md](docs/ARBETSPLAN.md) is the only living one
+- The plan: [Work plan](docs/ARBETSPLAN.md) is the only living one
   (state, rules, the owner's decisions with dates, open tasks, what needs the
   board). The dated plans and night passes in `docs/` are history.
 - The baseline before hardware is the tag `v0.1-prehw` in all three

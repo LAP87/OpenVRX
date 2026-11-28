@@ -1,93 +1,61 @@
-# C5VRX-ekosystemet 2026-10-24: vad andra redan gjort, och vad det betyder för oss
+# C5VRX ecosystem, 2026-10-24: existing work and implications
 
-Läst 2026-10-24 efter att vårt ärende Twotoz/C5VRX#256 (sampelklocka ut på GPIO2) postats och ägaren
-hittat tre repon till. Allt är GPL-3.0 (eller olicensierat) och läses som underlag; inget kopieras in.
+Reviewed after our Twotoz/C5VRX #256 issue (sample clock on GPIO2) was posted and the owner found three more repositories. The projects below are GPL-3.0 or unlicensed; they are reference material only and no code is copied.
 
-## Projekten
+## Projects
 
-| Projekt | Vad | Hur | Siffror och läge |
-|---|---|---|---|
-| [zerowidth/C5VRX PR #3 "P4USB"](https://github.com/zerowidth/C5VRX/pull/3) | ESP32-C5 bara som radio och IQ-källa, ESP32-P4 demodulerar, avkodar och streamar USB-webbkamera | **7 + 7 bitar IQ** ut ur C5:an på PARLIO-lanes (modembussen går i 80 MS/s, "the top 7 bits of I and Q"; oanvända LSB-lanes dras höga), självtest av trådarna vid start, P4:an driver C5:ans EN/BOOT och vidarebefordrar UART; demodulering med en 16 kB fastabell, analys i 13,33 och 40 MS/s; kort: Waveshare ESP32-C5-Zero (GPIO26 väljer antenn) | "as clear an image as I'm seeing on a standalone sologood receiver+display" vid 25 mW och 15 m genom två väggar med RHCP-antenn; synklås 10 % → 97 % av raderna vid C/N 3–5 dB; brusgolv cirka −93 dBm i 19 MHz, brusfaktor runt 8 dB; Wi-Fi-skurar klippte 1–4 % av samplen och höll förstärkningen 20 dB för lågt; 802.11p-läge smalnar filtret 19 → 12 MHz; extern RHCP 4,5–8 dB bättre än kortantennen. Öppen PR, 180 commits, inte sammanslagen |
-| [Twotoz/C5VRX #47](https://github.com/Twotoz/C5VRX/issues/47) | ESP32-P4+C5-moduler som väg | Upphovsmannen positiv ("a beast"); zerowidth: de färdiga P4C5-modulerna lägger inte ut nog många C5-linjer för rå IQ (bara SDIO), därav den diskreta lösningen ovan | öppen sedan 2026-09-21 |
-| [Iamethan1755/vrx-bridge](https://github.com/Iamethan1755/vrx-bridge) | Wi-Fi/USB-brygga: en XIAO ESP32-S3 läser C5:ans videobuss och streamar MJPEG | **Samma tap som vår uppgift 64, i programvara:** S3:an samplar D5–D9 (5 bitar; D4 används för knappar) med 20 MHz utan klocka, synkslicing, rad-PLL och vertikaldetektering i kod, gråskala 320×240/288 upp till 30 fps, latens "on the order of 100 ms"; C5VRX-5 v5.0.109 med tre små ändringar (UART-knappläsare, direkt kanalval, knapplinje på D4) | "the C5's output used 22 of the 64 levels, 16 remain"; ingen färg (nästa experiment); GPL-3.0 |
-| [Twotoz/C5VRX-OpenPocket](https://github.com/Twotoz/C5VRX-OpenPocket) | Upphovsmannens handhållna koncept: Waveshare ESP32-S3-LCD-kort med RGB-LCD plus en C5 som mottagare, RivetTX för sändning | C5:an sägs ge "8-bit unsigned CVBS samples"; blockeraren är "continuous C5 RF sampling", märkt oprövad | experimentellt, "not yet a working FPV receiver"; ingen licens angiven |
-| [ardchain/esp32-fpv-receiver](https://github.com/ardchain/esp32-fpv-receiver) | Byggföljeslagare: kopplingsguide och webbkonsol för C5VRX på XIAO | Firmwaren som oförändrad undermodul; 6-bitars DAC som i README | inget nytt tekniskt; inte bänkprovad enligt sidan |
-| [Twotoz/C5VRX #201](https://github.com/Twotoz/C5VRX/issues/201), #222 | Upphovsmannens egen utredning av bildraset utomhus och dold räckviddsförlust | Misstänkta led i ordning: radiolänk och utbredning, C5:ans frontend och **4-bitars IQ-kvantisering**, U85Q:s fasföljning och Kp/LP-växling, CVBS-nivåer och glasögonens tröskel | inga hårdvarumätningar i ärendet; simulerade vinster 0,4–3 dB; "No measured RF range gain or physical picture-cliff cure is claimed" |
+| Project | Design and findings |
+|---|---|
+| [zerowidth/C5VRX PR #3, “P4USB”](https://github.com/zerowidth/C5VRX/pull/3) | ESP32-C5 is radio/IQ source only; ESP32-P4 demodulates, decodes, streams USB camera. C5 emits 7+7 IQ bits on PARLIO lanes; modem bus runs at 80 MS/s (“top 7 bits of I and Q”, unused LSB lanes pulled high). Startup wire self-test; P4 controls C5 EN/BOOT and relays UART. 16 kB lookup demodulator analyzed at 13.33 and 40 MS/s. Waveshare ESP32-C5-Zero board; GPIO26 selects antenna. At 25 mW, 15 m through two walls with RHCP, image described as clear as standalone SoloGood receiver/display. Sync lock improved from 10% to 97% of lines at C/N 3–5 dB; noise floor about −93 dBm in 19 MHz, NF ~8 dB. Wi-Fi bursts clipped 1–4% of samples and held gain 20 dB too low; 802.11p mode narrows filter from 19 to 12 MHz; external RHCP antenna was 4.5–8 dB better than board antenna. Open PR, 180 commits, not merged. |
+| [Twotoz/C5VRX issue #47](https://github.com/Twotoz/C5VRX/issues/47) | Author is positive about ESP32-P4 + C5 modules (“a beast”). zerowidth says ready-made P4C5 modules do not expose enough C5 lines for raw IQ (only SDIO), prompting their discrete design. Open since 2026-09-21. |
+| [Iamethan1755/vrx-bridge](https://github.com/Iamethan1755/vrx-bridge) | XIAO ESP32-S3 reads C5 video bus and streams MJPEG by Wi-Fi/USB. Same tap as our task 64, in software: samples D5–D9 (5 bits; D4 for buttons) at 20 MHz without clock; software sync slice, line PLL, vertical detect; grayscale 320×240/288 up to 30 fps; latency “on the order of 100 ms”. Uses C5VRX-5 v5.0.109 with three small changes. Output uses 22 of 64 levels (“16 remain”); no color yet. GPL-3.0. |
+| [Twotoz/C5VRX-OpenPocket](https://github.com/Twotoz/C5VRX-OpenPocket) | Author's handheld concept: Waveshare ESP32-S3-LCD board plus RGB display and C5 receiver, RivetTX for transmit. C5 is said to provide “8-bit unsigned CVBS samples”; blocker is continuous C5 RF sampling, marked untested. Experimental, not yet a working FPV receiver; no license stated. |
+| [ardchain/esp32-fpv-receiver](https://github.com/ardchain/esp32-fpv-receiver) | Build companion: wiring guide and web console for C5VRX on XIAO; firmware remains an unmodified submodule with 6-bit DAC; page says not bench-tested. |
+| [Twotoz/C5VRX issues #201 and #222](https://github.com/Twotoz/C5VRX/issues/201) | Author's analysis of outdoor image cliff and hidden range loss. Suspects, in order: RF link/propagation, C5 front end and **4-bit IQ quantization**, U85Q phase tracking and Kp/LP switching, CVBS levels and goggle threshold. No hardware measurements in issue; simulated gains 0.4–3 dB. Explicitly no measured RF range gain or physical picture-cliff fix claimed. |
 
-## Vad det betyder för OpenVRX
+## What it means for OpenVRX
 
-1. **Den starkaste vägen ligger ett steg före vår uppgift 64.** zerowidth visar att C5:an kan lämna ut
-   7 + 7 bitar IQ på PARLIO-lanes och att en demodulator utanför kretsen slår den inbyggda 4-bitarsvägen
-   med bred marginal (synklås 97 % vid C/N 3–5 dB, bild som en färdig mottagare). För oss är det
-   mottagargräns C: 14 datatrådar plus klocka in i FPGA:n, FM-demodulering och kompositavkodning i
-   Verilog. Det är DSP-arbete av det slag vi redan gör, och det tar bort 6-bitars-utgången helt. XIAO:n
-   har inte stiften; ESP32-C5-Zero eller en WROOM-1U-modul har.
-2. **Uppgift 64 står kvar** som måndagens snabba väg och som reserv: synkseparering, radnumrering,
-   kamfilter och färgdemodulering återanvänds efter en egen FM-demodulator.
-3. **Modellens nivåer är syntetiska.** vrx-bridge såg bara 22 av 64 koder använda; det stämmer med att
-   OUTPUT 1,0× ger liten svängning. Måndag: läs riktiga sampel med fältdumpen och kalibrera
-   `cvbs_capture_ref.py`:s fönsterkonstanter mot dem. Gain-tabellen hanterar nivåerna i sig.
-4. **UART på ett GPIO har prejudikat:** vrx-bridge lade en UART-knappläsare på D4 med tre commits. En
-   statusrad åt andra hållet är samma storlek.
-5. **OpenPocket säger 8-bitars sampel internt.** Det stöder fråga 1 i #256: lane 6 och 7 bär sannolikt
-   riktig information när de får stift.
-6. **Bänkkort för IQ-vägen:** Waveshare ESP32-C5-Zero (ESP32-C5-HF4 med 4 MB flash, ingen PSRAM så
-   GPIO15 är fri, antennväxlingskrets med IPEX-1-kontakt, GPIO26 väljer antenn enligt zerowidth;
-   stiftantalet läses ur [Waveshares wiki](https://docs.waveshare.com/ESP32-C5-Zero) och schemat).
-   Upphovsmannens egna räckviddsärenden pekar på samma 4-bitars-IQ som taket, så IQ-vägen angriper
-   rätt led.
+1. The strongest new path is one step before our task 64. zerowidth shows 7+7-bit IQ can leave C5 on PARLIO and an external demodulator can substantially outperform the built-in 4-bit path (97% sync at C/N 3–5 dB; image compared favorably to a finished receiver). This is receiver boundary C: 14 data wires plus clock into FPGA, with FM demodulation and composite decode in Verilog. It is DSP work aligned with existing work and bypasses 6-bit DAC output. XIAO lacks pins; ESP32-C5-Zero or WROOM-1U may work.
+2. Task 64 remains the quick bench route and fallback: sync separation, line numbering, comb filter, and color demod after a custom FM demodulator.
+3. vrx-bridge uses only 22 of 64 codes; synthetic model levels should be checked against real samples. On the next bench session, capture real data and calibrate `cvbs_capture_ref.py` window constants; gain table handles level itself.
+4. A UART on a GPIO has precedent: vrx-bridge added a UART button reader on D4 in three commits; a status line in the opposite direction is comparable.
+5. OpenPocket's reported 8-bit internal samples support question 1 in #256: lanes 6/7 likely carry real data if wired.
+6. Candidate IQ bench board: Waveshare ESP32-C5-Zero (ESP32-C5-HF4, 4 MB flash, no PSRAM so GPIO15 free, antenna switch with IPEX-1 connector, GPIO26 antenna select per zerowidth; pin count checked in [Waveshare wiki](https://docs.waveshare.com/ESP32-C5-Zero) and schematic). Author's range investigations point to 4-bit IQ as a limit, so this path addresses a plausible bottleneck.
 
-## Resultat ur modellen (uppgift 67, 2026-10-24 kväll)
+## Model results (task 67, 2026-10-24 evening)
 
-Core `gateware/model/iq_demod_ref.py` (numpy): syntetisk NTSC-komposit → FM med 2,8 MHz/V → 12 MHz kanal →
-brus vid givet C/N → AGC och kvantisering till 4 eller 7 bitar per axel → fasderivata som demodulator →
-videofilter. Luma-SNR mot den rena videon och andelen rader där synkflanken hittas inom ±3 sampel med en
-fast slicer. 60–90 rader gråstaplar. Siffrorna gäller denna syntetiska kedja; de är ingen undre gräns för verklig hårdvara.
+Core `gateware/model/iq_demod_ref.py` (NumPy) models synthetic NTSC composite → FM at 2.8 MHz/V → 12 MHz channel → noise at specified C/N → AGC and 4- or 7-bit-per-axis quantization → phase-derivative demodulator → video filter. Metrics: luma SNR against clean video and fraction of lines whose sync edge is found within ±3 samples by fixed slicer. 60–90 grayscale-bar lines. These are results for the synthetic chain, not a lower bound for hardware.
 
-| C/N (dB) | 4-bitars IQ | 7-bitars IQ | 4-bitars IQ, 6-bitars utgång |
-|---|---|---|---|
-| 8 | 10,7 dB, synk 7 % | 11,4 dB, 6 % | 10,7 dB, 7 % |
-| 12 | 14,8 dB, 19 % | 15,7 dB, 38 % | 14,8 dB, 22 % |
-| 20 | 20,1 dB, 63 % | 23,7 dB, 99 % | 20,1 dB, 63 % |
-| 30 | 22,4 dB, 87 % | 33,0 dB, 100 % | 22,3 dB, 87 % |
+| C/N | 4-bit IQ | 7-bit IQ | 4-bit IQ, 6-bit output |
+|---:|---|---|---|
+| 8 dB | 10.7 dB, 7% sync | 11.4 dB, 6% | 10.7 dB, 7% |
+| 12 dB | 14.8 dB, 19% | 15.7 dB, 38% | 14.8 dB, 22% |
+| 20 dB | 20.1 dB, 63% | 23.7 dB, 99% | 20.1 dB, 63% |
+| 30 dB | 22.4 dB, 87% | 33.0 dB, 100% | 22.3 dB, 87% |
 
-Samma bild med deviation 2,0 och 4,0 MHz/V och med 16 MHz kanal: 4 bitar stannar på 20–29 dB hur stark
-signalen än är, 7 bitar når 30–36 dB och hittar synken i alla rader från 20 dB C/N; 6-bitars utgången
-kostar under 1 dB. I modellen begränsar 4-bitarskvantiseringen mer än den modellerade 6-bitarsutgången; 7 bitar ger cirka 10 dB högre SNR vid stark signal. Det fastställer inte vilket led som begränsar den fysiska C5VRX/DAC/TVP-kedjan. Under
-10 dB C/N är båda dåliga i den här enkla modellen; där ligger vinsten i demodulatorn (begränsare,
-fasföljning), som zerowidths 97 % synklås vid 3–5 dB visar. Testet `gateware/sim/test_iq_demod.py` låser
-egenskaperna (SNR stiger med C/N, 7 bitar minst 8 dB över 4, utgången under 1 dB, negativa kontroller med
-2 bitar och fel deviation).
+With 2.0 or 4.0 MHz/V deviation and 16 MHz channel, 4-bit IQ plateaus at 20–29 dB regardless of signal strength; 7-bit reaches 30–36 dB and locks all lines from 20 dB C/N; 6-bit output costs under 1 dB. In this model, 4-bit quantization limits more than the modeled 6-bit output, and 7 bits add about 10 dB SNR at strong signal. This does not identify the limiting stage in physical C5VRX/DAC/TVP hardware. Below 10 dB C/N both perform poorly in this simple model; limiter/phase tracking may matter more, as zerowidth's 97% sync at 3–5 dB suggests. `gateware/sim/test_iq_demod.py` locks these properties, including negative controls for 2-bit IQ and incorrect deviation.
 
-### Egen PLL-jämförelse, uppgift 74, 2026-11-05/06
+### PLL comparison (task 74, 2026-11-05/06)
 
-Fryst 40 MS/s, 60 rader, seed 1, deviation 2,8 MHz/V, kanal 12 MHz, video-LP 4,2 MHz. Samma hashbundna IQ per fall. PLL med kp 3/8, ki 1/32, amplitudvikt högst 2 och effekt-IIR 1/256. Siffrorna är simulering med originalets tidsaxel och synktolerans ±3. Ingen parameterjustering eller tidsförskjutning efter utfallet.
+Frozen 40 MS/s, 60 lines, seed 1, deviation 2.8 MHz/V, 12 MHz channel, video LP 4.2 MHz; identical hash-bound IQ for each case. PLL: kp 3/8, ki 1/32, amplitude weight max 2, power IIR 1/256. Simulation uses original time axis and ±3 sync tolerance; no post-result tuning/time shift.
 
-| Bitar/axel | C/N | SNR fasdifferens/PLL | Synkträffar fasdifferens/PLL |
-|---|---|---|---|
-| 4 | 4 dB | 5.62/9.33 dB | 0.000/0.000 |
-| 4 | 8 dB | 10.59/12.93 dB | 0.034/0.017 |
-| 4 | 12 dB | 14.78/16.31 dB | 0.186/0.085 |
-| 7 | 4 dB | 5.15/9.92 dB | 0.000/0.000 |
-| 7 | 8 dB | 11.34/13.68 dB | 0.068/0.034 |
-| 7 | 12 dB | 15.65/17.44 dB | 0.305/0.068 |
+| Bits/axis | C/N | SNR phase diff / PLL | Sync hits phase diff / PLL |
+|---:|---:|---:|---:|
+| 4 | 4 dB | 5.62 / 9.33 dB | 0.000 / 0.000 |
+| 4 | 8 dB | 10.59 / 12.93 dB | 0.034 / 0.017 |
+| 4 | 12 dB | 14.78 / 16.31 dB | 0.186 / 0.085 |
+| 7 | 4 dB | 5.15 / 9.92 dB | 0.000 / 0.000 |
+| 7 | 8 dB | 11.34 / 13.68 dB | 0.068 / 0.034 |
+| 7 | 12 dB | 15.65 / 17.44 dB | 0.305 / 0.068 |
 
-SNR förbättras men synkmålet i Core #28 missas vid 8/12 dB. Tolv riktade modelltester passerar; en separat felteckenkontroll tappar både SNR och synk. Snabbsviten har slutförts: 720 PASS, varav 43 tidigare kvitton återanvändes efter gamingstoppet. Modellen och den oförändrade sexfallstabellen är publicerade i [Core draft PR #32](https://github.com/LAP87/OpenVRX-Core/pull/32), `81a448c`; #28 hålls öppet. [Full begränsning och testhistorik](../docs/IQ_PLL_PARTIAL_2026-11-05.md). Ingen FPGA-, RF-, provtagnings- eller räckviddsgaranti.
+SNR improves, but Core #28 sync target is missed at 8/12 dB. Twelve targeted model tests pass; a separate wrong-sign check degrades SNR and sync. Quick suite completed: 720 PASS, 43 prior receipts reused after gaming stop. Model and unchanged six-case table in [Core draft PR #32](https://github.com/LAP87/OpenVRX-Core/pull/32), commit `81a448c`; #28 remains open. [Limitations and test history](../docs/IQ_PLL_PARTIAL_2026-11-05.md). No FPGA/RF/sampling/range guarantee.
 
+### IQ through existing composite decoder (task 75, 2026-11-06)
 
-### IQ genom befintlig kompositdekoder, uppgift 75, 2026-11-06
+[Core draft PR #33](https://github.com/LAP87/OpenVRX-Core/pull/33), `031bba0`, runs the same IQ via phase difference or PLL and through original Capture. Two synthetic grayscale-bar frames, nominal 6-bit levels, no changed guards or predicates. Clean controls produce 972 complete valid lines and ~4.6–4.8 Y-code RMS error. Wrong loop sign produces 3 lines with 72.2-code error.
 
-[Core draft PR #33](https://github.com/LAP87/OpenVRX-Core/pull/33), `031bba0`, provar samma IQ via fasdifferens eller PLL och vidare genom originalets Capture. Två syntetiska gråstapelramar, nominell 6-bitarsnivå, inga ändrade skydd eller predikat. Rena kontroller ger 972 hela giltiga rader och cirka 4,6–4,8 Y-koders RMS-fel. Fel looptecken ger 3 rader med 72,2 koders fel.
+At 4, 8, 12 dB C/N, some lines retain the right structure, but none also meet preset pixel limit <16 Y codes. A lock or nonempty field alone therefore is not image acceptance. Prior slicer scores and missed #28 target remain. Gray bars do not verify source time or line identity: 974 active input lines vs 972 closed output, plus 360 unmarked words, need a separate time-coded check. Seventeen first model cases and independent binary reread; 10 targeted and 720 quick PASS. [Table, method, limits](https://github.com/LAP87/OpenVRX-Core/blob/031bba053943ee04ce303ae75b5e701746169c97/docs/IQ_CAPTURE_2026-11-06.md). No receiver/FPGA/hardware measurements.
 
-Vid 4, 8 och 12 dB C/N finns rader med rätt struktur men ingen som också klarar den förutbestämda pixelgränsen <16 Y-koder. Det visar varför ett lås eller ett icke-tomt fält inte ensamt är bildacceptans. De gamla slicerpoängen och det missade målet i #28 behålls. Gråstaplarna verifierar inte källtid eller radidentitet: 974 aktiva inrader jämfört med 972 stängda utdata och ytterligare 360 ord utan markör kräver separat tidskodad kontroll.
+## Suggested plan
 
-17 första modellfall och oberoende binär återläsning; 10 riktade och 720 quick PASS. [Tabell, metod och begränsningar](https://github.com/LAP87/OpenVRX-Core/blob/031bba053943ee04ce303ae75b5e701746169c97/docs/IQ_CAPTURE_2026-11-06.md). Inga mottagar-, FPGA- eller hårdvarumätningar.
-
-## Förslag till planen
-
-- Uppgift 67 (ny): mottagargräns C i simulering: Python-modell av FM-demodulering ur 7 + 7-bitars IQ i
-  40 MS/s på syntetisk FM-video (NTSC-komposit → FM-deviation som FPV-sändare → brus), mått på synklås
-  och luma-SNR mot C/N, jämfört med 6-bitars kompositvägen; sedan Verilog med negativ kontroll. Ingen
-  hårdvara förrän kortfrågan är löst.
-- Ordning: måndag 64 på kortet, därefter 67 i simulering före 65 (färgen), eftersom 67 avgör vilken väg
-  färgen ska byggas för.
+Add task 67 as a simulated receiver-boundary-C path: Python model of FM demod from 7+7-bit IQ at 40 MS/s on synthetic FM video (NTSC composite → FPV transmitter deviation → noise), measure sync lock and luma SNR vs C/N against 6-bit composite path, then Verilog with negative control. No hardware until board choice is resolved. Sequence proposed: Monday task 64 on board, then task 67 simulation before task 65 (color), since task 67 determines which path color should target.

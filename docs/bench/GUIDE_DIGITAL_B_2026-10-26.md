@@ -1,48 +1,50 @@
-# Guide: C5VRX direkt in i FPGA:n (digital kanal B), steg för steg
+# Guide: C5VRX directly into the FPGA (digital channel B), step by step
 
-Skriven 2026-10-26 (Fable) på ägarens begäran: vad vi testar och vad som ska byggas och kopplas. Kortversionen av [körschemat](MANDAG_2026-10-26.md); det här räcker för att göra provet när det finns tid, i dag eller en annan dag.
+Written 2026-10-26 (Fable) at the owner's request: what to test, build and wire. This is the short form of the [run sheet](MANDAG_2026-10-26.md); use it when the bench is available. The 2026-10-28 measured wiring correction is prominent below and documented in the [results](DIGITAL_B_RESULTAT_2026-10-27.md).
 
-## Vad vi testar
+> **Critical wiring correction:** On 2026-10-28, the contact position previously described as “J5-3” was measured as **GND on this board**. D4 was held against ground for two days; XIAO GPIO23 was damaged. Use the **pad number printed on the Tang board: pad 76 for D4/bit 0**, never a guessed connector position. With power off, verify continuity and pin identity before driving D4. Leave damaged D4 disconnected for the five-bit test. Use a replacement XIAO for six-bit tests. See results item 6 and the follow-up measurements there.
 
-I dag går bilden C5VRX → sex motstånd (DAC) → TVP5150 → Tang → HDMI. Den digitala vägen hoppar över DAC och TVP: C5VRX:s sex databitar (D4–D9) och en 40 MHz-klocka (MTMS-paden, GPIO2) går rakt in i Tangs kontakt J5, och `cvbs_capture` i FPGA:n gör synkseparering och luma. Frågan: hur ren är bilden som C5VRX själv levererar när vår analogväg inte ligger emellan? Bilden är svartvit i det här steget (färg är uppgift 65). Dessutom bekräftar vi Twotoz PR #257 (klockan som byggval), så att han slår ihop den.
+## What is being tested
 
-**Klart i förväg.** Två firmwarepaket: `bench-logs\c5vrx-clkout-2026-10-24\` (det frysta provet: `388d2d1` plus klockpatch; synkhjulet stängs av med `U`) och `bench-logs\c5vrx-pr257-clock-2026-10-26\` (Twotoz PR #257 med klockvalet på; inget synkhjul). Två bitströmmar: `6b845e8` (det frysta; hjärtslaget blinkar 4 Hz även när B fungerar) och `2fdc82e` (uppgift 69: B:s eget lås; hjärtslaget går till 1 Hz när B låser). Tang sitter i WSL och Fable laddar bitströmmarna.
+Current path: C5VRX → six resistors (DAC) → TVP5150 → Tang → HDMI. The digital path skips DAC and TVP: C5VRX's six data bits (D4–D9) and a 40 MHz clock (MTMS pad, GPIO2) go directly into Tang J5; FPGA `cvbs_capture` separates sync and luma. The question is how clean the picture is directly from C5VRX, without our analog path. This step is monochrome (color is task 65). It also checks Twotoz PR #257 (clock as a build option) so it can be merged.
 
-**Material.** XIAO ESP32-C5 med antenn och USB-kabel; Tang Nano 20K på bänkkortet med HDMI-skärm och USB; kamera och sändare på C5:ans kanal; sju korta trådar (helst under 5 cm, upp till 10 cm går); lödkolv och tunn tråd till MTMS-paden; multimeter; lupp eller mobilkamera för paden.
+**Prepared in advance.** Two firmware bundles: `bench-logs\c5vrx-clkout-2026-10-24\` (frozen test `388d2d1` plus clock patch; sync wheel disabled with `U`) and `bench-logs\c5vrx-pr257-clock-2026-10-26\` (Twotoz PR #257 with clock option enabled; no sync wheel). Two bitstreams: `6b845e8` (frozen build; heartbeat blinks at 4 Hz even when B works) and `2fdc82e` (task 69: B has its own lock; heartbeat changes to 1 Hz when B locks). Tang is in WSL; Fable loads bitstreams.
 
-## Steg för steg
+**Equipment:** XIAO ESP32-C5 with antenna and USB cable; Tang Nano 20K on bench board with HDMI display and USB; camera and transmitter on the C5 channel; seven short wires (preferably under 5 cm, up to 10 cm); soldering iron and fine wire for MTMS pad; multimeter; magnifier or phone camera for the pad.
 
-1. **Flasha C5:an.** Sedan 2026-10-31 (v5.0.573, Twotoz PR #297 efter vår bekräftelse i #256) behövs inget eget bygge: Chrome, c5vrx.com, fliken C5VRX-5, **Full firmware** v5.0.573 eller senare. Starta med sändaren av, vänta ut kalibreringen, kör CALIBRATE i menyn. Sätt sedan EXPERIMENTAL → **Clock Pin D10** på; det gäller från nästa start och sparas. `T` visar klockans begärda och aktiva läge. *Äldre väg (de privata byggena från 10-24/10-26, klockan på MTMS-paden, bit 2 på D6): står i protokollet `DIGITAL_B_RESULTAT_2026-10-27.md`.*
-2. **Ingen lödning behövs** med v5.0.573: klockan kommer på headerstiftet D10. (Den gamla vägen krävde en tråd på MTMS-paden på baksidan.)
-3. **Koppla sex datatrådar och jord**, fortfarande strömlöst. Trådarna kan tas från kopplingsplattans rader där XIAO:ns stift redan sitter; DAC-motstånden får sitta kvar.
+## Procedure
 
-   | Från XIAO | Till Tang (stiftet tryckt på kortet) | Signal |
-   |---|---|---|
-   | D10 | 80 | klocka 40 MHz (Clock Pin D10 på) |
+1. **Flash the C5.** Since 2026-10-31 (v5.0.573, Twotoz PR #297 after our confirmation in #256), no custom build is needed: in Chrome open c5vrx.com, C5VRX-5 tab, choose **Full firmware** v5.0.573 or later. Start with transmitter off, wait for calibration, then choose CALIBRATE in the menu. Set EXPERIMENTAL → **Clock Pin D10** on; it is saved and takes effect at next start. `T` reports requested and active clock modes. *Older route (private 10-24/10-26 builds, clock on MTMS pad, bit 2 on D6) is recorded in `DIGITAL_B_RESULTAT_2026-10-27.md`.*
+2. **With v5.0.573 no soldering is needed:** clock is on header pad D10. (The older route required a wire on the rear MTMS pad.)
+3. **With both boards unpowered, connect six data wires and ground.** Wires may be tapped from the breadboard rows where XIAO pins already sit; DAC resistors can remain installed.
+
+   | XIAO | Tang pad printed on board | Signal |
+   |---|---:|---|
+   | D10 | 80 | 40 MHz clock (Clock Pin D10 enabled) |
    | D4 | 76 | bit 0 |
    | D5 | 42 | bit 1 |
-   | D3 | 41 | bit 2 (flyttad från D6 i v5.0.573; D6 lämnas lös) |
+   | D3 | 41 | bit 2 (moved from D6 in v5.0.573; leave D6 disconnected) |
    | D7 | 48 | bit 3 |
    | D8 | 49 | bit 4 |
    | D9 | 86 | bit 5 |
-   | GND | GND | jord |
+   | GND | GND | ground |
 
-   TVP-modulen får inte sitta på de stiften samtidigt (den hör till A:s plats, J6). Inga 5 V eller 3,3 V mellan korten, bara signaler och jord. Gå efter stiftnumren tryckta på Tang-kortet (det är FPGA-stiften), inte efter en räknad position i kontakten: på bänken 2026-10-28 visade sig det tredje stiftet i raden vara jord (0 Ω mot GND), och D4 satt där i två dagar. Tabellen står också i Core `gateware/BRINGUP.md`.
-4. **Gör kanal A tyst för första provet.** Dra ur TVP-modulens matning (eller hela modulen). Bara RCA-kabeln räcker inte: en TVP5150 utan insignal frilöper och ger en helt platt blå ruta, och blandaren väljer den kanal vars rader har minst högfrekvent energi, så den platta rutan vinner mot B:s bild (grå ruta med svarta kanter i gråskala). Med bitströmmen `2fdc82e` kan A sitta kvar som ett andra prov: det blir det första A/B-provet.
-5. **Ström på båda korten**, egen USB var. Säg till Fable, som laddar `6b845e8/m4_dual_mix_digin.fs`. De första tre sekunderna visar lysdiod 1 och 2 SDRAM-självtestet; därefter betyder lysdiod 2 "rader från B". Kameran på.
-6. **Titta efter:** lysdiod 2 tänd; gråskalebild på HDMI med svarta kanter (4:3 i 720p); vifta med handen framför kameran, så att det är levande video och inte fryst fältminne. Låt det gå fem minuter: rullning, frysningar, svarta avbrott, förskjutning. Mobilbilder av skärmen till `bench-logs\2026-10-26-digital-b\`.
-7. **Avbrott:** sändaren av 5 s och på igen, tre gånger. Hur lång tid till levande bild?
-8. **Steg två:** samma koppling, flasha PR #257-paketet (steg 1, alternativet) och upprepa 6. Fungerar det skriver Fable utkastet till Twotoz, som ägaren skickar.
-9. **Steg tre:** bitströmmen `2fdc82e`: lysdiod 0 ska gå från 4 Hz till 1 Hz när B låser. Med TVP A inkopplad igen, kamera i båda, är det första diversity-provet.
+   **Use printed pad numbers, not a counted connector position.** The contact position previously called J5-3 measured 0 Ω to GND on the 2026-10-28 board, and D4 was connected there for two days. Power off and verify continuity and signal identity before driving D4. This pin map is also in Core `gateware/BRINGUP.md`. Do not connect the TVP module to these pins at the same time (it belongs at A/J6). Connect signals and ground only; do not connect 5 V or 3.3 V between boards.
+4. **Make channel A quiet for the first test.** Unplug the TVP module's power, or remove the module. Disconnecting only the RCA cable is insufficient: an unconnected TVP5150 free-runs and produces a flat blue field; the mixer chooses the channel with least high-frequency line energy, so that flat field can beat B (gray picture with black edges in monochrome). With `2fdc82e`, A can stay connected for a later first A/B test.
+5. **Power both boards separately over USB.** Ask Fable to load `6b845e8/m4_dual_mix_digin.fs`. During the first three seconds LEDs 1 and 2 indicate SDRAM self-test; afterward LED 2 means lines from B. Turn on the camera.
+6. **Observe:** LED 2 on; grayscale HDMI picture with black edges (4:3 in 720p); move a hand in front of the camera to confirm live video rather than a frozen framebuffer. Observe for five minutes for rolling, freezes, black dropouts or shifts. Save phone photos to `bench-logs\2026-10-26-digital-b\`.
+7. **Recovery:** turn transmitter off for 5 s and back on, three times. Record time until live picture returns.
+8. **Second step:** same wiring, flash PR #257 bundle (step 1 alternate) and repeat step 6. If it works, Fable drafts a note for Twotoz to send at the owner's direction.
+9. **Third step:** use bitstream `2fdc82e`; LED 0 should change from 4 Hz to 1 Hz when B locks. Reconnect TVP A and use the camera on both: this is the first diversity test.
 
-## Om det inte fungerar
+## If it does not work
 
-| Tecken | Kolla först |
+| Symptom | First checks |
 |---|---|
-| Lysdiod 2 släckt | klocktråden (kontinuitet D10 → stift 80), att Clock Pin D10 är aktiv i `T` (kräver omstart efter valet), jorden, bitordningen (D4, D5, D3, D7, D8, D9 = bit 0…5), att C5:an tar emot kameran (`cn_db` i `T`) |
-| Lysdiod 2 tänd men trasig eller ingen bild | bitordningen, trådlängden, att A verkligen är tyst |
-| Inget alls, inte ens självtestet | Tangs ström, HDMI-kabeln; säg till så laddas bitströmmen om |
+| LED 2 off | Clock continuity D10 → pad 80; `T` reports Clock Pin D10 active (takes effect after restart); ground; bit order D4, D5, D3, D7, D8, D9 = bits 0–5; C5 receives camera (`cn_db` in `T`). Verify D4 is on printed pad 76 and not on a connector position assumed to be J5-3. |
+| LED 2 on but picture is corrupt or absent | Bit order, wire length, and whether A is truly quiet. |
+| Nothing, including self-test | Tang power and HDMI cable; ask Fable to reload bitstream. |
 
-**Återställning.** Tangs bitström ligger bara i SRAM: dra ur USB och kortet startar från flashbilden. C5:an går tillbaka med "Full firmware" i webbflasharen. Inget i provet ändrar något permanent utom valet Clock Pin D10 i C5:an (stäng av det, starta om och flytta bit 2-tråden tillbaka till D6 för den gamla kopplingen).
+**Reset:** Tang bitstream is in SRAM only; unplug USB and the board boots its flash image. Restore C5 with “Full firmware” in the web flasher. Only persistent test setting is Clock Pin D10 in C5; turn it off, restart and move bit-2 wire back to D6 only if returning to the old wiring.
 
-**Fables del.** Tang i WSL, bitströmmarna, M6-loggen före och efter, protokollet i `docs/bench/`, utkastet till Twotoz.
+**Fable's part:** Tang in WSL, bitstreams, M6 log before/after, bench protocol and draft for Twotoz.

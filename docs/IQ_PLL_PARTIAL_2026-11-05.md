@@ -1,11 +1,11 @@
-# IQ-PLL: första modellförsöket, 2026-11-05
+# IQ PLL: initial model experiment, 2026-11-05
 
-Uppgift 74 / Core #28 är delvis genomförd och inte godkänd. Den nya privata heltalsmodellen jämfördes med ursprunglig fasdifferens på samma hashbundna IQ-indata. Core-bas `a6e3c2bb473ef18442ac32a06e81c9bbb615029c`. Ingen RTL ändrades.
+Task 74 / Core #28 is partially complete and not accepted. A new private integer model was compared with the original phase-difference method on the same hash-bound IQ input. Core base: `a6e3c2bb473ef18442ac32a06e81c9bbb615029c`. No RTL changed.
 
-FS 40 MHz, 60 rader, seed 1, deviation 2,8 MHz/V, kanal 12 MHz, video-LP 4,2 MHz. PLL: kp 3/8, ki 1/32, effekt-IIR 1/256, amplitudvikt högst 2. Fasdetektorns atan2-LUT är idealiserad; loopens steg använder heltal. Ingen efterhandsjustering av tidsläge. Ursprungliga SNR- och synkmått behölls.
+Parameters: 40 MHz sample rate, 60 rows, seed 1, 2.8 MHz/V deviation, 12 MHz channel, 4.2 MHz video low-pass. PLL: kp 3/8, ki 1/32, power IIR 1/256, amplitude weight capped at 2. The phase detector uses an idealized atan2 LUT; loop updates use integers. No post-hoc timing adjustment was made. Original SNR and sync metrics were retained.
 
-| IQ-bitar/axel | C/N dB | SNR fasdifferens | SNR viktad PLL | Synkträffar fasdifferens | Synkträffar PLL |
-|---|---|---|---|---|---|
+| IQ bits/axis | C/N (dB) | Phase-difference SNR | Weighted-PLL SNR | Phase-difference sync hits | PLL sync hits |
+|---:|---:|---:|---:|---:|---:|
 | 4 | 4 | 5.62 | 9.33 | 0.000 | 0.000 |
 | 4 | 8 | 10.59 | 12.93 | 0.034 | 0.017 |
 | 4 | 12 | 14.78 | 16.31 | 0.186 | 0.085 |
@@ -13,30 +13,30 @@ FS 40 MHz, 60 rader, seed 1, deviation 2,8 MHz/V, kanal 12 MHz, video-LP 4,2 MHz
 | 7 | 8 | 11.34 | 13.68 | 0.068 | 0.034 |
 | 7 | 12 | 15.65 | 17.44 | 0.305 | 0.068 |
 
-Matrisen avslutades rc0 på 3,462 s med oförändrade bundna indata. Bättre luma-SNR är inte tillräckligt: kravet på minst lika bra synkträffar missades vid 8 och 12 dB för båda bitdjupen. Vid 4 dB var båda metoderna utan synkträffar. Det visar ingen mottagarkänslighet eller fungerande RF-kedja.
+The matrix completed rc0 in 3.462 s with bound inputs unchanged. Better luma SNR is insufficient: the requirement to match or exceed sync hits failed at 8 and 12 dB for both bit depths. Neither method found sync at 4 dB. This does not establish receiver sensitivity or a working RF chain.
 
-Riktad verifiering: 8 PASS och 2 FAIL på 1,37 s pytest (1,742 s driver). De sex ursprungliga IQ-testerna och två nya egenskaper passerade. Båda riktningarna i det nya fasramptestet missade gränsen TURN/10000: medelabsolutfel cirka 814 302 mot gränsen 429 497 i fasinkrementets heltalsenheter. Testet av fel looptecken nåddes därför inte; någon godkänd semantisk negativ kontroll påstås inte.
+Targeted verification initially reported 8 PASS and 2 FAIL (pytest 1.37 s; driver 1.742 s). The six original IQ tests and two new properties passed. Both directions of the new phase-ramp test missed the TURN/10000 limit: mean absolute error was about 814,302 versus a limit of 429,497 phase-increment integer units. The wrong-loop-sign test was not reached; no verified semantic negative is claimed.
 
-Originalkod, kontrakt, XML och loggar är bevarade privat i `private/notes/dev_2026-11-05/iq-results/`. Oberoende återläsning kontrollerade de båda jobbens hashbindningar och exakt tio XML-utfall. Inga signaler eller omkörningar. Ingen quick/fullsvit, Core-commit, Core-mainmerge eller hårdvaruacceptans.
+Original code, contract, XML, and logs are preserved privately in `private/notes/dev_2026-11-05/iq-results/`. Independent rereading checked both job hash bindings and all ten XML outcomes. No signals or reruns. No quick/full suite, Core commit, Core main merge, or hardware acceptance.
 
-Nästa motiverade steg är att granska fasrampens kvantiseringsfel och loopens tidsläge, innan ett separat experiment övervägs. Koefficienter och felgränser har inte ändrats efter utfallen. Detta är en sparad begränsning, inte en färdig PLL-leverans.
+Next: review phase-ramp quantization error and loop timing before considering a separate experiment. Coefficients and error limits were not changed after seeing the results. This is a recorded limitation, not a finished PLL delivery.
 
-## Fortsättning 2026-11-06
+## Follow-up, 2026-11-06
 
-Fasrampens medelfrekvensfel är 0 i båda riktningarna över det fasta slutliga 512-sampelfönstret. En separat oinlindad flyttalsrekursion av samma ekvationer avviker högst 1,414 heltalsfasenheter från heltalsloopen. Axlar avrundade till heltal på cirkelradie 100 tillåter redan ett fasfel asin(sqrt(0,5)/100), cirka 4 833 577 fasenheter. Det var inte motiverat att kräva momentant inkrementfel under 429 497. Den gamla felande testfilen och resultaten bevaras; inga loopkoefficienter eller videopredikat har ändrats.
+Mean frequency error over the fixed final 512-sample window is zero in both directions. A separate unwrapped floating-point recurrence of the same equations differs from the integer loop by at most 1.414 phase units. Integer-rounded axes on a radius-100 circle already permit a phase error of `asin(sqrt(0.5)/100)`, about 4,833,577 phase units. Requiring instantaneous increment error below 429,497 was therefore unjustified. The original failing test file and results remain preserved; loop coefficients and video predicates are unchanged.
 
-De nya testerna skiljer medelfrekvens från rippel. En härledd absolut impulssumma för LUT-avrundning samt frekvens- och proportionalavrundning ger en felbudget 6,8444, konservativt mindre än 7 fasenheter mot flyttalsekvationerna. **12 riktade tester passerar på 1,53 s**, inklusive de sex ursprungliga IQ-testerna. Det är modellverifiering, inte uppfyllt synkmål.
+New tests separate mean frequency from ripple. A derived absolute impulse sum for LUT, frequency, and proportional rounding yields an error budget of 6.8444, conservatively below 7 phase units versus the floating-point recurrence. **All 12 targeted tests pass in 1.53 s**, including the six original IQ tests. This verifies the model only; it does not meet the sync objective.
 
-Synkdiagnostiken behåller originalets ±3 sampel: en ren flank hittas vid+1 med båda metoderna. I brusfallet 4 bitar/CN 12 har PLL:n 20 av 59 sökfönster låga redan vid−40 sampel. Det visar tidiga passager, inte en fast extra latens eller en etablerad fysisk felorsak. Fel looptecken försämrar faktiskt bildmåtten:16,313 till 4,836 dB SNR och 5/59 till 0/59 synkträffar. Ett senare diagnostikutkast misslyckades vid JSON-export av ett komplext egenvärde, sparade inget resultat och används inte som bevis; det kördes inte om.
+Sync diagnostics retain the original ±3-sample window: on a clean edge both methods find it at +1. In the 4-bit, C/N12 noise case, the PLL is already low in 20 of 59 search windows at −40 samples. These are early crossings, not fixed extra latency or an established physical cause. The wrong loop sign does worsen image metrics: SNR falls from 16.313 to 4.836 dB, and sync hits from 5/59 to 0/59. A later diagnostic draft failed while exporting a complex eigenvalue to JSON; it saved no result and is not evidence, and was not rerun.
 
-Snabbsviten avbröts när Baldur's Gate 3 startade. SIGTERM gick enbart till den egna sviten efter kontroll av PID, processgrupp, startticks och kommando; svitens städning avslutade arbetarna. Alla sparade egna processidentiteter var sedan borta och bygglåset ledigt. **43 begärda tester PASS;677 tester i 415 processer återstår**, rc 3. 4 792 käll-/runtime-/hjälparbindningar var oförändrade. Ingen Core-commit eller PR har publicerats: snabbsviten är ännu inte klar.
+The quick suite was interrupted when Baldur's Gate 3 started. After checking PID, process group, start ticks, and command, SIGTERM was sent only to the owned suite; its cleanup stopped the workers. All saved owned process identities were then gone and the build lock was free. **43 requested tests passed; 677 tests in 415 processes remain**, rc3. All 4,792 source/runtime/helper bindings were unchanged. No Core commit or PR had been published at that point; the quick suite was incomplete.
 
-Nästa start måste invänta att gamingpausen upphör och använda färsk kvotkontroll. Fortsätt endast svitens sparade pending-lista med originalets fingerprintgrind; kör inte om de 43 klara testerna. Ett framtida separat modellspår kan jämföra samma IQ-strömmar genom den befintliga pulsbredds- och periodföljande kompositdekodern. Det får inte ersätta eller skriva över det missade slicermålet i #28.
+Resume only after the gaming pause and a fresh quota check. Continue the saved pending list with the original fingerprint gate; do not rerun the 43 completed tests. A future separate model track could compare the same IQ streams through the existing pulse-width and period-following composite decoder. It must not replace or overwrite the missed slicer objective in #28.
 
-## Publicerad modellgren 2026-11-06
+## Published model branch, 2026-11-06
 
-[Core draft PR #32](https://github.com/LAP87/OpenVRX-Core/pull/32), commit `81a448c4a464de7c7c90a2b035ee4e226925911a`, innehåller modellen, testerna och rapporten `docs/IQ_PLL_2026-11-06.*`. Synkmålet är fortfarande inte uppfyllt; #28 hålls öppet och fasdifferens är kvar som standard.
+[Core draft PR #32](https://github.com/LAP87/OpenVRX-Core/pull/32), commit `81a448c4a464de7c7c90a2b035ee4e226925911a`, contains the model, tests, and report `docs/IQ_PLL_2026-11-06.*`. The sync objective remains unmet; #28 stays open and phase difference remains the default.
 
-Den förberedda återupptagningen slutfördes efter att spelet avslutats: **720 begärda PASS i 458 testenheter**. De 43 tidigare kvittona återanvändes exakt, endast 415 återstående enheter kördes i en ny identisk källkopia. Driver 89,841 s, rc 0; alla 5 191 bundna käll-/runtime-/hjälpar-/rådatafiler oförändrade. Originalets avbrutna byggfiler, loggar och spår är orörda. De 12 riktade testen passerar separat; de räknas inte som extra utfall i snabbsvitens 720.
+The prepared resume completed after the game ended: **720 requested PASS across 458 test units**. The 43 earlier receipts were reused exactly; only the remaining 415 units ran in a fresh identical source copy. Driver 89.841 s, rc0; all 5,191 bound source/runtime/helper/raw-data files were unchanged. The original interrupted build files, logs, and traces remain intact. The 12 targeted tests pass separately and are not extra outcomes in the suite's 720.
 
-Slutgranskningen kontrollerade exakt utfallsidentitet, oförändrade ursprungliga IQ-definitioner och testfil, negativ orsak samt faktisk Gitblob/arkiv/källidentitet för commitens 259 filer. Fullsvit, Core-mainmerge, FPGA och hårdvara ingår inte. Ett experiment är avslutat och redovisat; önskad synkförbättring är ännu inte löst.
+Final review checked exact outcome identity, unchanged original IQ definitions and test file, negative cause claims, and actual Git blob/archive/source identity for the commit's 259 files. Full suite, Core main merge, FPGA, and hardware are not included. The experiment is complete and reported; the desired sync improvement remains unresolved.

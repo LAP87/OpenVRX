@@ -1,59 +1,49 @@
-# Orange Pi: nästa prov tisdag 27 oktober
+# Orange Pi: next test, Tuesday October 27
 
-Förberett 26 oktober från Claudes sparade bänkloggar och en läsning av den frysta Realtek-källan. **Första målet är en identifierad, komplett råfångst. HDMI-bild kommer senare.** Detta fortsätter [uppgift 70](OPI5_RTL8852BE_2026-10-26.md); inget nytt hårdvaruprov eller drivrutinsbygge är gjort för denna not.
+Prepared Oct 26 from Claude's saved bench logs and review of frozen Realtek source. **First goal: one complete, identified raw capture. HDMI comes later.** Continues [task 70](OPI5_RTL8852BE_2026-10-26.md); no new hardware test or driver build is reported here.
 
-## Utgångsläget
+## Starting state
 
-Claudes `bench-logs/2026-10-26-digital-b/NOTES.md` och `opi5-*.txt` på jobblaptopen visar följande:
+Logs in `bench-logs/2026-10-26-digital-b/` show Orange Pi on Armbian 26.8.1, kernel `6.1.115-vendor-rk35xx`; reservation for damaged RAM region active (not a new memory health check). RTL8852BE `10ec:b852` found by kernel `rtw89`; vendor driver built/loaded and LA/PSD help readable. PSD returned `PSD_SET_FAIL`; channel stayed 36 despite requests. Later module swap returned `insmod: Device or resource busy`; SSH then stopped responding. No crash dump establishes cause. Evening SSH timed out at banner exchange; no recovery/swap followed.
 
-- Orange Pi startade med Armbian 26.8.1, kernel `6.1.115-vendor-rk35xx`. Den befintliga reservationen för det skadade RAM-området var aktiv. Det är inte ett nytt friskintyg för minnet.
-- RTL8852BE, PCI-ID `10ec:b852`, hittades med kärnans `rtw89`. Den separata vendor-drivrutinen byggdes och laddades; LA-/PSD-hjälptexterna gick att läsa.
-- PSD-proven gav `PSD_SET_FAIL`. Den observerade kanalen blev kvar på 36 trots kanalönskemålen.
-- Vid nästa modulbyte rapporterade `insmod` **Device or resource busy**. Därefter slutade SSH svara. Ingen kraschdump som fastställer orsaken är läst.
-- Codex kontroll på kvällen nådde Gaminglaptop, men Pi:ns senaste adress gav timeout under SSH-bannerutbytet. Inga återställningar eller modulbyten gjordes.
+There is no accepted Orange Pi raw capture, FM demodulation or live HDMI video. Earlier C5/DAC/TVP/Tang camera image is a different path. Tang channel text does not prove C5/Realtek receive frequency.
 
-Det finns ännu ingen godkänd OPi-råfångst, FM-demodulering eller levande HDMI-video. Den tidigare kamerabilden genom C5/DAC/TVP/Tang är en annan signalväg. Tangens kanaltext bevisar inte vilken frekvens C5 eller Realtek faktiskt tar emot.
+## Frozen-source findings
 
-## Källfynd som ändrar provordningen
+All source review applies to `lwfinger/rtw8852be` **`52f1fa3aa5171301c8b009756a1cf7a53a9d91d0`**. After reboot compare local patches and loaded module with it. GPL source stays outside OpenVRX repos.
 
-All Realtek-läsning gäller `lwfinger/rtw8852be` **52f1fa3aa5171301c8b009756a1cf7a53a9d91d0**. Egna Makefile-patchar och den faktiskt laddade modulen måste jämföras med detta efter omstart. GPL-källan stannar utanför OpenVRX-repona.
-
-| Fynd | Följd för nästa prov | Källa |
+| Finding | Implication | Pinned source |
 |---|---|---|
-| PSD väntar på att debugvärdet uppfyller `(värde & 0x80000f00) == 0`. Loggarnas `0xeaeaeaea` ger `0x80000a00`, alltså inte vila. | Det förklarar varför just detta värde inte passerar villkoret, inte varför värdet uppstår eller varför maskinen hängde. Hoppa inte över kontrollen. | [`halbb_stop_ic_trx`, 492–539](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_api.c#L492-L539) |
-| LA:s `halbb_la_main` startar MAC-fångsten utan att anropa PSD:s `halbb_stop_ic_trx`. | En lyckad PSD-mätning är inte ett visat krav för att prova LA. Testa fångstvägen separat när grundsystem och kanal är verifierade. Att LA fungerar är fortfarande oprövat. | [`halbb_la_main`](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.c#L722-L811) |
-| Bufferhämtningen och utskriften använder båda dumpmarkörer, men det är `halbb_la_buffer_print` som skriver alla 64-bitarsvärden. | `Dump_Start`/`Dump_End` ensamma räcker inte. Efter lyckad hämtning: explicit full utskrift och kontroll av antal poster mot `smp_number`. | [`hämtning`](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.c#L98-L164), [`utskrift`](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.c#L1335-L1422) |
-| I den partiella utskriftsgrenen läses både övre och undre 32 bitar från `idx + 1`. Fullutskriften använder två olika ord. | Använd `bb lamode print 0` och tolka bitar utanför drivrutinen. Undvik `print 1` som facit för I/Q; exempelvis skulle två olika ord kunna presenteras som dubblerat övre ord. Ingen patch behövs för detta första prov. | Samma utskriftsfunktion, särskilt 1399–1403 |
-| `cfg80211_rtw_set_monitor_channel` skickar ett kanaljobb men returnerar sedan 0 utan att här pröva dess returvärde. | Ett lyckat `iw`-kommando måste följas av faktisk kanalavläsning och logg. Monitorstöd är en kandidat för kanalstyrning, inte bevis för rå-I/Q. | [`kanalvägen`](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/os_dep/linux/ioctl_cfg80211.c#L6520-L6562) |
+| PSD waits for `(value & 0x80000f00) == 0`; logged `0xeaeaeaea` masks to `0x80000a00`, not idle. | Explains why this value fails check, not its origin or the hang. Do not bypass. | [`halbb_stop_ic_trx`, 492–539](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_api.c#L492-L539) |
+| `halbb_la_main` starts MAC capture without PSD `halbb_stop_ic_trx`. | PSD success is not a shown prerequisite for LA; test LA separately after base system/channel checks. LA remains untested. | [`halbb_la_main`](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.c#L722-L811) |
+| Fetch uses dump markers, but `halbb_la_buffer_print` prints 64-bit values. | Explicitly print all and compare count with `smp_number`; markers alone are insufficient. | [fetch](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.c#L98-L164), [print](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.c#L1335-L1422) |
+| Partial print reads upper and lower halves from `idx+1`; full print uses distinct words. | Use `bb lamode print 0`; decode outside driver. Do not use `print 1` as I/Q ground truth. No patch needed for first test. | Same print function, lines 1399–1403 |
+| `cfg80211_rtw_set_monitor_channel` queues a job then returns 0 without checking result. | Read back actual channel after `iw`; success is not proof of raw I/Q. | [channel path](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/os_dep/linux/ioctl_cfg80211.c#L6520-L6562) |
 
-Ytterligare källobservation: PSD sätter `psd_in_progress=1` före vilokontrollen, men felreturen vid denna kontroll återställer inte flaggan till 0. Normalavslutet gör det. Det är ett separat granskningsfynd i [`halbb_psd`](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_psd.c#L227-L365), **inte en fastställd förklaring till hänget**. Ändra inte det och modulbytet samtidigt.
+PSD also sets `psd_in_progress=1` before idle check but fails to clear it on that error return; normal completion clears it ([`halbb_psd`](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_psd.c#L227-L365)). Separate source finding, **not established cause of hang**. Do not change this and module swap at once.
 
-## Vad bufferten räcker till
+## Capacity and frequency
 
-64 KiB ger högst **8 192 poster à 64 bitar**. Tabellen antar en post per vald LA-klocka och full buffer. Antal komplexa I/Q-sampel per post och den verkliga signalens takt är ännu inte fastställda.
+64 KiB is at most **8,192 records × 64 bits**. Assumes one record per selected LA clock and full buffer; I/Q samples per record and actual rate unknown.
 
-| LA-klocka | Tid i 8 192 poster | Nominella NTSC-radperioder |
-|---|---:|---:|
-| 160 MHz | 51,2 µs | 0,81 |
-| 80 MHz | 102,4 µs | 1,61 |
-| 40 MHz | 204,8 µs | 3,22 |
-| 20 MHz | 409,6 µs | 6,44 |
-| 10 MHz | 819,2 µs | 12,89 |
-| 5 MHz | 1 638,4 µs | 25,78 |
+| Clock | Capture duration | Nominal NTSC lines |
+|---:|---:|---:|
+| 160 MHz | 51.2 µs | 0.81 |
+| 80 MHz | 102.4 µs | 1.61 |
+| 40 MHz | 204.8 µs | 3.22 |
+| 20 MHz | 409.6 µs | 6.44 |
+| 10 MHz | 819.2 µs | 12.89 |
+| 5 MHz | 1,638.4 µs | 25.78 |
 
-Beräkning: `tid = poster / klockfrekvens`; nominell NTSC-rad här är 63,5556 µs (525 rader, 30000/1001 hela bilder/s). Klockvalen och formatnamnen kommer från [LA-headern](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.h#L107-L140). Bekräfta chip-cut och faktiskt allokerad storlek; anta inte 128 KiB från andra kort.
+`time=records/clock`; NTSC line = 63.5556 µs (525 lines, 30000/1001 fps). Clock choices are in [LA header](https://github.com/lwfinger/rtw8852be/blob/52f1fa3aa5171301c8b009756a1cf7a53a9d91d0/phl/hal_g6/phy/bb/halbb_la_mode.h#L107-L140). Verify chip cut/allocation; do not assume another board's 128 KiB. **Do not lower clock merely to get more lines:** aliasing or lost FM content may result. First identify tap/format/bandwidth. 40 MHz conditionally gives just over three line periods, not a frame. Use actual same clock in analysis.
 
-**Sänk inte bara klockan för att få fler rader.** Det kan ge aliasering eller tappa delar av FM-signalen. Först behöver vi signalpunkt, format och bandbredd. En 40 MHz-fångst skulle villkorligt ge drygt tre radperioder: användbart för en första synkfråga, långt från en hel bild. Vid varje nytt klockval måste samma frekvens användas i analysen.
+F4 VTX nominal 5800 MHz; Wi-Fi channel 161 is 5805 MHz. If filter centers on 5805 with 20 MHz total passband, VTX center lies 5 MHz from lower edge; wide FM may be clipped. Hypothesis to verify against actual center/filter/tap/bandwidth, not reason to change region or transmit on new frequencies.
 
-VTX på F4 är nominellt 5 800 MHz; Wi-Fi-kanal 161 är 5 805 MHz. Om mottagningsfiltret verkligen vore centrerat på 5 805 MHz med 20 MHz total passbandbredd ligger VTX-centret 5 MHz från den nedre kanten. En bred FM-signal kan därför beskäras. Det är en hypotes att kontrollera med faktisk centerfrekvens, filter/tappunkt och signalbredd, inte ett skäl att ändra region eller sända på nya frekvenser.
+## Next-morning procedure
 
-## Morgondagens ordning
+### Restore base state
 
-### 1. Återfå ett känt grundläge
-
-Fotografera eventuella fel på TV:n före strömbrytning. Starta sedan om lokalt och anslut via jobblaptopens befintliga WSL-alias `opi5`. Om adress eller värdnyckel ändrats: identifiera kortet igen.
-
-Spara följande till **nya** filer innan något gammalt skrivs över:
+Photograph TV fault before power-cycle. Reboot locally and connect by existing work-laptop WSL alias `opi5`; re-identify if address/host key changed. Save outputs to **new files** before overwriting anything:
 
 ```bash
 date -Is
@@ -69,35 +59,29 @@ journalctl -k -b -1 --no-pager
 dmesg --color=never
 ```
 
-Saknad pstore eller föregående journal betyder saknat bevis, inte att ingen krasch skedde. Kontrollera också att RAM-reservationen finns kvar och om den aktuella starten har minnes-, PCIe- eller lagringsfel. Sådana fel går före RF-arbetet.
+Missing pstore/journal is missing evidence, not proof no crash. Check RAM reservation and current memory/PCIe/storage errors before RF work.
 
-### 2. Ett separat modulbyte
+### One controlled module swap
 
-Läs först källrevision, patchar, bygglogg, modulhash, `modinfo`/vermagic och aktuellt drivrutinsägarskap för PCI-enheten. Kontrollera att Wi-Fi inte används för SSH; Ethernet ska bära anslutningen.
+Inspect source revision/patches/build log/module hash/`modinfo`/vermagic/PCI driver owner. Ensure Wi-Fi does not carry SSH; use Ethernet. Stream kernel log to laptop. At most one justified swap, checking every step. **If removal errors or module remains, stop before `insmod`, monitor mode, channel setting and PSD.** No forced unload or script continuation after failure. SSH timeout does not prove kernel job stopped. Do not rebuild just to repeat; first verify existing monitor variant. Successful build does not prove it is loaded.
 
-Strömma kernel-loggen till jobblaptopen före ändringen. Gör högst ett motiverat byte med kontroll mellan varje kommando. **Om borttagning ger fel eller modulen finns kvar: stoppa före `insmod`, monitorläge, kanalval och PSD.** Ingen forcerad avlastning, inget fortsatt skript efter ett misslyckat steg. En timeout hos SSH bevisar inte att kerneljobbet avbrutits.
+### Channel and first LA capture
 
-Ingen ny rebuild behövs enbart för att upprepa dagens bygge: kontrollera först den redan byggda monitorvarianten. Ett lyckat bygge visar inte att den variant som för tillfället körs är den nya.
+1. Verify actual driver/interface/monitor support/channel. Set a justified channel and read it back; stop if wrong. No concurrent radio changes.
+2. Read `bb lamode show` and loaded module help; save buffer, `cmn`/DMA/trigger settings and clock **enum**. Source formula `80 >> enum` misreports 160 MHz at enum 7; printed text alone is not time base.
+3. Identify `src_sel` and DMA format before packet decoding. If unknown, label **unknown LA data**, not I/Q. `2s_12b` proves neither two time samples, two receivers nor ADC resolution.
+4. First capture with VTX off and explicit trigger not requiring Wi-Fi packet. Help's “Fake Trig” changes `not_stop_trig`; it does not mean synthetic I/Q. Determine setting first.
+5. One manual capture. Save report, actual `smp_number`, status/offset/wrap/loss. After successful fetch, use `bb lamode print 0` while logging kernel. Count records; markers without data/dropped log rows mean incomplete capture.
+6. If successful, repeat same settings with VTX on; note time and verify actual VTX channel. No calibration/channel change between off/on.
 
-### 3. Kanal och första LA-fångst
+PSD is excluded from first LA test. If LA hangs too, preserve evidence and choose next step from its log, rather than reload same chain.
 
-1. Visa faktisk drivrutin, gränssnitt, monitorstöd och kanal. Prova en motiverad kanalinställning och läs tillbaka. Stanna om kanalen fortfarande är fel. Ändra inte radioinställningar parallellt med en pågående fångst.
-2. Läs `bb lamode show` och hjälp för den faktiskt laddade modulen. Spara bufferstorlek, alla `cmn`-/DMA-/triggerinställningar och klockans **enumvärde**. Källans visningsformel `80 >> enum` visar inte 160 MHz rätt för enum 7; textfältet ensamt räcker inte som tidsbas.
-3. Identifiera vilken `src_sel`/path och vilket DMA-format som ger signalen före paketavkodningen. Om det inte går: märk filen **okänd LA-data**, inte I/Q. `2s_12b` bevisar varken två tidssampel, två oberoende mottagare eller ADC-upplösning.
-4. Första fångsten har VTX av och en uttryckligen dokumenterad trigger som inte kräver ett giltigt Wi-Fi-paket. Källans hjälpetikett ”Fake Trig” ändrar `not_stop_trig`; den betyder inte i sig syntetiska I/Q-värden. Fastställ inställningen innan körning.
-5. En manuell fångst, antal satt till ett. Spara rapport, faktisk `smp_number`, status/offset/wrap och eventuell dataförlust. Efter lyckad hämtning: `bb lamode print 0` medan kernel-loggen tas emot. Räkna poster; markörer utan data eller tappade loggrader är inte en komplett fångst.
-6. Om detta fungerar: samma inställningar, människan slår VTX på, notera klockslag och verifiera den faktiska VTX-kanalen. Ta en separat fångst. Kalibrering eller kanaländring mellan av/på skulle göra jämförelsen tvetydig.
+## What the data must establish
 
-PSD lämnas utanför det första LA-provet. Om LA också fastnar bevaras detta försök; nästa steg väljs från dess logg, inte från ännu en omladdning av samma kedja.
+After identifying packing: sign-decode I/Q, check clipping/constant words, spectrum and on/off difference. FM discriminator may use phase of `z[n] * conj(z[n-1])`; verify I/Q order, time base and frequency offset. A peak near line-sync is a clue, not picture evidence. Find recurring sync at plausible spacing and verify it follows our VTX. Do not accept noise/internal debug as video; short capture may leave the question open.
 
-### 4. Frågan som rådata ska besvara
+**Good day outcome:** stable Pi, verified channel, two complete format-identified VTX off/on captures, and either a justified FM/sync finding or clear blocker. HDMI picture is not promised. No kernel/hardware change or larger rebuild to hide ambiguity.
 
-Först efter identifierad packning: signera I och Q rätt, kontrollera mättning/konstanta ord, spektrum och av/på-skillnaden. FM-diskriminatorn kan använda fasen av `z[n] * conj(z[n-1])`; kontrollera både I/Q-ordning och tidsbas. Ta hänsyn till frekvensoffset före tolkning av videon.
+## Work-agent handoff
 
-En topp nära nominell radsynk är ett indicium, inte ett bildbevis. Sök återkommande synkpulser med rimliga mellanrum och visa att fyndet följer vår VTX. Brus och interna debugmönster får inte godkännas som video. En mycket kort fångst kan lämna frågan öppen även om formatet är rätt.
-
-**Bra utfall för dagen:** stabil Pi, verifierad kanal, två kompletta och identifierade av/på-fångster samt antingen ett motiverat FM/synkfynd eller ett tydligt kvarvarande hinder. Då har provet fört projektet framåt även utan HDMI-bild. Ingen ny kernel, hårdvaruändring eller större ombyggnad görs för att dölja ett oklart resultat.
-
-## Till jobbagenten
-
-> Fortsätt uppgift 70 med denna not. Börja med kraschbevis och faktiskt grundläge efter lokal omstart. Bevara dagens fel, källor och loggar. Kontrollera den redan byggda modulen innan något nytt bygge. Dela modulbyte, kanal, LA-trigger och full datautskrift i separata kontrollerade steg. Ingen fortsättning efter fel, inget tvångsurplock av modul och ingen PSD som förkrav för LA. Målet är två kompletta, formatidentifierade VTX av/på-fångster, inte en utlovad HDMI-bild. Ändra inte C5/Tang eller andra projekt. Rapportera högsta faktiskt visade nivå och spara rådata/inställningar/hashar. Läs uppgift 70:s övriga gränser; kör inte denna not som ett automatiskt kommandoskript.
+Continue task 70. Start with crash evidence and actual base state after local reboot. Preserve today's failure/sources/logs. Verify existing module before rebuilding. Separate module swap, channel, LA trigger and complete data print. Stop on failure; no forced unload and no PSD prerequisite for LA. Goal: two complete format-identified VTX off/on captures, not HDMI. Do not change C5/Tang or other projects. Report highest demonstrated level and save raw data/settings/hashes. Read task-70 limits; this is not an automatic command script.

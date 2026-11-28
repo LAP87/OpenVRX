@@ -1,100 +1,79 @@
-# Mottagarkretsen i de dyra analoga mottagarna (2026-10-17)
+# Receiver ICs in high-end analog receivers (2026-10-17)
 
-Uppgift 30 i [docs/ARBETSPLAN.md](../docs/ARBETSPLAN.md). Joshua Bardwell sade i ett klipp 2026-10-17 att de bra mottagarna har en annan, känsligare krets än den i RX5808, men mindes inte namnet (sammanfattat sist i [RF_DIVERSITY_OCH_EGENSTORNING_2026-10-05.md](RF_DIVERSITY_OCH_EGENSTORNING_2026-10-05.md)). Frågan är om rev B behöver en annan mottagarkrets eller bara en bättre omgivning runt RTC6715. Allt är läst 2026-10-17; inget är mätt.
+Task 30 in [Work plan](../docs/ARBETSPLAN.md). On 2026-10-17 Joshua Bardwell said in a video that good receivers use a different, more sensitive IC than RX5808, but could not recall the name (summary at end of `RF_DIVERSITY_OCH_EGENSTORNING_2026-10-05.md`). Question: does rev B need a different IC, or a better environment around RTC6715? Everything was read on 2026-10-17; nothing measured.
 
-Belägg: **[FCC]** FCC-ansökan, **[T]** tillverkarens dokument, **[K]** källkod, **[F]** foto där märkningen ska kunna läsas, **[R]** eget resonemang. Forumpåståenden räknas inte som belägg.
+Evidence labels: **[FCC]** filing; **[T]** manufacturer document; **[K]** source; **[F]** photo with readable marking; **[R]** inference. Forum claims are not evidence.
 
-## Slutsats
+## Findings
 
-| Enhet | Mottagarkrets | Belägg | LNA eller filter före kretsen | MF-filter | Tillverkarens känslighet | Samma krets som RX5808 (RTC6715)? |
+| Device | Receiver IC | Evidence | LNA/filter before IC | IF filter | Vendor sensitivity | Same as RX5808/RTC6715? |
 |---|---|---|---|---|---|---|
-| HDZero Goggle 2 och BoxPro (Divimath), analoga delen | RTC6715, en mottagare | [K]: firmware kallar kretsen RTC6715 och skriver dess register 00h, 01h och 0Ah via FPGA:n | obelagt | obelagt | ingen siffra för den analoga delen hittad | **ja** |
-| Skyzone SteadyView (goggle-modulen och SteadyView X) | obelagt; modulen styrs med RTC6715:s ram och register och svarar på läsning | [K] ExpressLRS Backpack; [F] mottagarkortet under skärmkåpa | obelagt | obelagt | −98 dBm ±1 dB, utan mätvillkor [T] | gränssnittet ja, kretsen obelagd |
-| ImmersionRC rapidFIRE (nu Orqa) | obelagt; två skärmade mottagarmoduler mellan två kort, styrda av en processor med eget kommandoprotokoll | [T] manual v1.6; [F] mottagarna syns bara från sidan; [K] eget protokoll i ExpressLRS Backpack | obelagt | obelagt | "stable image at close to −100dBm", utan mätvillkor [T] | obelagt |
-| TBS Fusion, också mottagarkorten från 2025 | obelagt; mottagarkorten under skärmkåpor, styrda via CRSF | [T] manual 2025-11-13; [K] CRSF-ram i ExpressLRS Backpack | obelagt | obelagt | −96 dBm, utan mätvillkor [T] | obelagt |
-| Fat Shark Scout och Attitude-modulen | obelagt | inget hittat | obelagt | obelagt | ingen siffra hittad | obelagt |
+| HDZero Goggle 2 and BoxPro (Divimath), analog section | RTC6715, one receiver | [K] firmware names RTC6715 and writes regs 00h, 01h, 0Ah via FPGA | No evidence | No evidence | No analog-section figure found | **Yes** |
+| Skyzone SteadyView module and SteadyView X | Unproven; controlled using RTC6715 frame/register map and returns reads | [K] ExpressLRS Backpack; [F] board under shield | Unproven | Unproven | −98 dBm ±1 dB, test conditions absent [T] | Interface yes; IC unproven |
+| ImmersionRC rapidFIRE (now Orqa) | Unproven; two shielded receiver modules between boards, controlled by processor protocol | [T] v1.6 manual; [F] modules visible only from side; [K] Backpack protocol | Unproven | Unproven | “stable image at close to −100dBm”, conditions absent [T] | Unproven |
+| TBS Fusion, including 2025 receiver boards | Unproven; shielded receiver boards controlled over CRSF | [T] manual 2025-11-13; [K] CRSF frame in Backpack | Unproven | Unproven | −96 dBm, conditions absent [T] | Unproven |
+| Fat Shark Scout and Attitude module | Unproven | Nothing found | Unproven | Unproven | No figure found | Unproven |
 
-Det som går att belägga talar för samma krets och olika omgivning, men det avgör inte frågan för rapidFIRE, Fusion och Fat Shark:
+Evidence points to the same IC where it is identifiable, with different surrounding circuitry, but does not settle rapidFIRE, Fusion, or Fat Shark:
 
-- **Där kretsen syns är det RTC6715.** HDZero namnger den i koden. SteadyView styrs med RTC6715:s ram och registerkarta (databladets registernamn) och svarar när register läses; en annan krets med samma gränssnitt är möjlig men inte känd [R].
-- **RichWave har ingen annan mottagare för 5,8 GHz.** Tillverkarens lista har RTC6715 som enda mottagare i bandet; RTC6716S är mottagare för 1,2/6,5 GHz. Någon känsligare RichWave-krets för 5,8 GHz finns alltså inte att köpa. En krets från en annan tillverkare har ingen av källorna visat.
-- **Tillverkarna själva säger att känsligheten ändras med kortet, inte med produkten.** Fusions mottagarkort från före april 2020 byttes mot "a newer revision with higher sensitivity" [T]. rapidFIRE:s andra tillverkningsomgång har "slightly better sensitivity" än den första [T]. SteadyView X för 5 GHz tar också 5,8 GHz men med 1–2 dB sämre känslighet än 5,8 GHz-versionen [T], alltså en annan anpassning framför samma sorts mottagare [R].
-- **Siffrorna går inte att jämföra.** RTC6715 anges till −85 dBm med en 15 kHz-ton, ±2,5 MHz deviation och 43 dB SNR; RX5808 till −90 dBm typiskt utan villkor (RF-underlaget avsnitt 1). De dyra mottagarna anger −96, −98 och "nära −100 dBm" för stabil bild, utan villkor. Skillnaden på 6–15 dB kan vara definition lika väl som hårdvara [R].
-- **Bardwells påstående är varken belagt eller motbevisat.** Inget dokument, ingen kod och inget foto som går att läsa visar en annan krets.
+- HDZero names RTC6715 in code. SteadyView is controlled with RTC6715 frame and register map (datasheet register names) and responds to register reads. A different IC with the same interface is possible but undocumented [R].
+- RichWave lists no other 5.8 GHz receiver: RTC6715 is the only one; RTC6716S covers 1.2/6.5 GHz. No more-sensitive RichWave 5.8 GHz receiver is available from this catalog. None of the sources shows another-vendor IC.
+- Vendors say sensitivity changes with board revision: Fusion boards before April 2020 were replaced by a “newer revision with higher sensitivity” [T]; rapidFIRE's second production run is “slightly better sensitivity” than first [T]. SteadyView X 5 GHz band also receives 5.8 GHz but is 1–2 dB less sensitive than the 5.8 GHz version [T], suggesting front-end adaptation around a receiver [R].
+- Figures are not comparable. RTC6715 is specified at −85 dBm with 15 kHz tone, ±2.5 MHz deviation, 43 dB SNR; RX5808 at typical −90 dBm without conditions (RF note section 1). High-end products say −96, −98, and “near −100 dBm stable image” without test conditions. Apparent 6–15 dB difference may reflect definition as much as hardware [R].
+- Bardwell's claim is neither supported nor disproved: no document, code, or readable photo identifies another IC.
 
-För rev B: inget pekar på en annan mottagarkrets att välja. Det som skiljer, enligt tillverkarnas egna uppgifter, sitter runt kretsen: filter och eventuell LNA före den, MF-filtret, kortet och matningen. Jämförelsen med en färdig mottagare ska mätas med samma kriterium på bänken ([MATPROTOKOLL.md](../docs/MATPROTOKOLL.md) blad 15) [R].
+For rev B, evidence does not identify an alternative receiver IC to select. Vendor claims instead point to circuitry around the IC: input filtering/possible LNA, IF filter, board, and supply. Compare a finished receiver on the bench using the same criterion (`MATPROTOKOLL.md`, sheet 15) [R].
 
-## FCC
+## FCC search
 
-Ingen av de fem mottagarna har ett FCC-ID [FCC]. En apparat som bara tar emot behöver i USA ingen certifiering med FCC-ID (Part 15 B, tillverkarens egen försäkran), så interiörfoton finns bara när apparaten också sänder.
+None of the five receiver products has an FCC ID [FCC]. Receive-only equipment in the US does not need FCC-ID certification (Part 15 B, manufacturer's own declaration), so teardown photos are scarce unless product also transmits.
 
-| Tillverkare | Grantee-kod | Ansökningar | Videomottagare bland dem |
+| Maker | Grantee code | Filings found | Video receiver? |
 |---|---|---|---|
-| TBS (Blacksheep IP Holding) | [QOS](https://fccid.io/QOS) | 9: Crossfire-sändare och -mottagare för styrlänken (915 MHz, 2,4 GHz), Tango 2, en videosändare 2012 | nej. Fusion har wifi enligt manualen men ingen egen ansökan under QOS |
-| Fat Shark (Shenzhen Fatshark) | [2ABYQ](https://fccid.io/2ABYQ) | 2: sändare FSV2461 och kamera FSV1251, 2014 | nej |
-| Divimath (Shenzhen) | [2A2O6](https://fccid.io/2A2O6) | 1: HDZero-sändare HDZ3100, 2021 | nej |
-| Divimath, Inc. (Fremont) | [2BS8S](https://fccid.io/2BS8S) | 1: "Divimath Long Range VTX" DVM3130, 2026-01-15, 5769 MHz, interiörfoton offentliga | nej; om sändaren är analog är inte kontrollerat |
-| Skyzone | ingen ([sökning](https://fccid.io/search?q=Skyzone)) | — | — |
-| ImmersionRC | ingen ([sökning](https://fccid.io/search?q=ImmersionRC)) | — | — |
+| TBS (Blacksheep IP Holding) | [QOS](https://fccid.io/QOS) | 9: Crossfire control-link TX/RX (915 MHz, 2.4 GHz), Tango 2, 2012 video transmitter | No; Fusion has Wi-Fi per manual but no QOS filing found |
+| Fat Shark (Shenzhen Fatshark) | [2ABYQ](https://fccid.io/2ABYQ) | 2: FSV2461 transmitter and FSV1251 camera, 2014 | No |
+| Divimath (Shenzhen) | [2A2O6](https://fccid.io/2A2O6) | 1: HDZero HDZ3100 transmitter, 2021 | No |
+| Divimath, Inc. (Fremont) | [2BS8S](https://fccid.io/2BS8S) | 1: “Divimath Long Range VTX” DVM3130, 2026-01-15, 5769 MHz, internal photos public | No; analog vs digital unverified |
+| Skyzone | None ([search](https://fccid.io/search?q=Skyzone)) | — | — |
+| ImmersionRC | None ([search](https://fccid.io/search?q=ImmersionRC)) | — | — |
 
-## Per enhet
+## Device notes
 
-### HDZero Goggle 2 och BoxPro (Divimath)
+### HDZero Goggle 2 / BoxPro
 
-Firmware ([hdzero-goggle, MIT][hdz-rtc]) har en drivrutin `rtc6715.c` som skriver register 00h (värdet 08h), 01h (kanaltabellen) och 0Ah (10DF3h för ljud av, 10C13h för ljud på). Skrivningen går som I2C till FPGA:n, som lägger ut den på kretsens SPI; Goggle 2 och BoxPro har var sin registeradress i FPGA:n. RSSI läses med en 12-bitars ADC. I BoxPro har kretsen en egen påslagssignal (`GPIO_RTC6715_ON`, [gpio.c][hdz-gpio]). Den analoga videon avkodas av en Techpoint TP2825 i båda ([hardware-goggle2.c][hdz-hw2], [hardware-boxpro.c][hdz-hwbp]). Koden nämner ingen LNA eller filter för den analoga delen; raderna om LNA i `dm6302.c` gäller den digitala mottagaren DM6302 och är bortkommenterade. Koden har en enda RTC6715, alltså ingen diversity i den analoga delen.
+Firmware ([hdzero-goggle, MIT](https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/rtc6715.c)) has `rtc6715.c`, writes register 00h (08h), 01h (channel table), and 0Ah (10DF3h audio off / 10C13h on). FPGA I2C request becomes SPI to chip; Goggle 2 and BoxPro use separate FPGA register addresses. RSSI read by 12-bit ADC. BoxPro has chip enable `GPIO_RTC6715_ON` ([gpio.c](https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/gpio.c)). Analog video decoded by Techpoint TP2825 in both ([Goggle 2](https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/hardware-goggle2.c), [BoxPro](https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/hardware-boxpro.c)). Code mentions no analog LNA/filter. LNA entries in `dm6302.c` concern digital DM6302, and are commented out. One RTC6715 means no analog diversity.
 
-### Skyzone SteadyView och SteadyView X
+### Skyzone SteadyView / SteadyView X
 
-ExpressLRS Backpack ([steadyview.h][elrs-svh], [steadyview.cpp][elrs-svc]; GPL-3.0, här bara citerad) definierar för SteadyView registren 00h–0Ah och 0Fh med samma namn som RTC6715-databladet (Synthesizer Register A–D, VCO Switch-Cap Control, DFC Control, 6M och 6M5 Audio Demodulator Control, Receiver Control 1 och 2, Power Down Control, State; [datablad s. 7–11][rtc]). Ramen är RX5808:s (25 bitar, LSB först). Backpack skriver register 00h och 01h, med LO = f − 479 MHz, och läser register tillbaka, vilket RTC6715 klarar (s. 6). Läget Mix väljs med en puls på klockledningen, inte med ett register.
+ExpressLRS Backpack ([header](https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/steadyview.h), [implementation](https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/steadyview.cpp); GPL-3.0, cited only) defines SteadyView registers 00h–0Ah and 0Fh with names from RTC6715 datasheet: Synthesizer A–D, VCO switch-cap, DFC, 6M/6M5 audio demod, receiver controls 1/2, power down, state. Frame is RX5808 25-bit, LSB-first. Backpack writes 00h/01h with LO=f−479 MHz, reads back values, which RTC6715 supports (datasheet pp. 6–11). Mix mode selected by pulse on clock wire, not a register.
 
-Modulen består av två kort: överst Skyzones "Fusion"-kort (bildbehandlingen; version V3.3 enligt artikeln från december 2022), underst mottagarkortet, märkt RX5G, under en skärmkåpa ([foto][oscar-sv]). Mellan antennkontakterna sitter en komponent i metallkapsel vars märkning inte går att läsa i bilden. Tillverkaren anger "-98dBm±1dBm" utan villkor ([produktsida][skyzone]), att 5G-versionen ("X band") tar 5,8 GHz med "1 or 2 db" sämre känslighet, och säljer en 7,5G-version för 6,5–8,5 GHz. Den versionen ligger långt utanför RTC6715:s 5725–5865 MHz, så Skyzone har minst en annan mottagardel; vilken är obelagt.
+Module has two boards: upper Skyzone “Fusion” image-processing board (V3.3 in Dec 2022 article), lower RX5G receiver board under shield ([photo](https://oscarliang.com/skyzone-steadyview-module-fusion-v3-3/)). A metal-can component between antenna connectors is unreadable. Vendor claims −98 dBm ±1 dB without conditions ([product](https://www.skyzonefpv.com/products/skyzone-steadyview-x-5-8ghz-ips-screen-receiver-module)); 5 GHz “X band” receives 5.8 GHz with “1 or 2 db” worse sensitivity; 7.5G version covers 6.5–8.5 GHz. That is outside RTC6715's 5725–5865 MHz, so Skyzone uses at least one different receiver part; identity is unsupported.
 
 ### ImmersionRC rapidFIRE (Orqa)
 
-ImmersionRC har upphört; dokumentation och firmware ligger hos Orqa ([meddelandet][irc]). Manualen v1.6, februari 2026 ([Orqa][orqa]): 5,3–6,0 GHz, "Best In Class (stable image at close to -100dBm)" utan mätvillkor (s. 4), två mottagarmoduler, tre tillverkningsomgångar: den första försvunnen, den andra (2019–2022) med "slightly better sensitivity", den tredje tillverkad i EU från januari 2023 med samma prestanda (s. 24). Frekvensområdet 5,3–6,0 GHz ligger utanför RTC6715-databladets; om kretsen går att ställa så långt är inte undersökt. Mottagarmodulerna sitter mellan två kort och syns bara från sidan ([foto][oscar-rf]). Modulen styrs med ett eget kommandoprotokoll ('B', 'C', 'S' med CRC8; [rapidfire.h][elrs-rf]), alltså genom en processor; protokollet säger inget om kretsen.
+ImmersionRC has ceased; docs/firmware hosted by Orqa ([notice](https://www.immersionrc.com/fpv-products/rapidfire/)). Manual v1.6, Feb 2026 ([Orqa](https://orqafpv.freshdesk.com/support/solutions/articles/48001280674-rapidfire)): 5.3–6.0 GHz, “Best In Class (stable image at close to -100dBm)” without conditions (p.4), two receiver modules, three production runs. First discontinued; second (2019–22) “slightly better sensitivity”; third made in EU from Jan 2023 with same performance (p.24). Frequency range extends beyond RTC6715 datasheet; whether IC can tune there was not checked. Modules sit between two boards and are visible only from side ([photo](https://oscarliang.com/immersionrc-rapidfire-module/)). Controlled by processor using proprietary `'B','C','S'` + CRC8 protocol ([Backpack header](https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/rapidfire.h)); protocol does not identify IC.
 
 ### TBS Fusion
 
-Manualen, revision 2025-11-13 ([TBS][tbs]): "RF Sensitivity: -96 dBm" utan villkor (s. 1). Mottagarkort köpta före april 2020 ersattes av "a newer revision with higher sensitivity"; tillverkarens bild visar båda korten under skärmkåpor (s. 7). Kort med holografisk etikett, från 2025, har banden M/H/Y/T och "No Audio on newer boards. Due to a global shortage of key filter components" (s. 4). Fusion har wifi för 2,4 GHz. Backpack styr den med en CRSF-ram med frekvensen ([tbs_fusion.cpp][elrs-tbs]), alltså genom en processor.
+Manual revision 2025-11-13 ([TBS manual](https://www.team-blacksheep.com/media/files/tbs-fusion-manual.pdf)): “RF Sensitivity: -96 dBm” without conditions (p.1). Boards bought before April 2020 replaced by “newer revision with higher sensitivity”; vendor photo shows both under shields (p.7). 2025 hologram-label board supports bands M/H/Y/T and says “No Audio on newer boards. Due to a global shortage of key filter components” (p.4). Fusion has 2.4 GHz Wi-Fi. Backpack commands via CRSF frequency frame ([source](https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/tbs_fusion.cpp)), implying processor control.
 
-### Fat Shark Scout och Attitude-modulen
+### Fat Shark Scout / Attitude module
 
-Ingen FCC-ansökan, inget foto med läsbar märkning och ingen källkod hittad. Scout-manualen (revision D) gick inte att läsa ut här, så tillverkarens känslighetsuppgift, om den finns, saknas.
+No FCC filing, readable-marking photo, or source code found. Scout manual revision D could not be extracted; sensitivity figure, if any, is unavailable.
 
-## RichWave, mottagare för video (tillverkarens sida 2026-10-17)
+## RichWave receiver list (manufacturer page, 2026-10-17)
 
-[RichWave Wireless Video/Audio][rw]: tabellen har kolumnerna sändare och mottagare. Ingen rad är märkt ny, NRND eller EOL.
+[RichWave Wireless Video/Audio](https://www.richwave.com.tw/en/page_prd_new.aspx?Id=8) table separates transmitters and receivers. No entry has New, NRND, or EOL status.
 
-| Krets | Funktion | Band | Kapsel |
+| IC | Function | Band | Package |
 |---|---|---|---|
-| RTC6711 | mottagare | 2,4 GHz, FM/FSK | 48L QFN 7×7 |
-| **RTC6715** | **mottagare** | **5,8 GHz, FM** | 48L QFN 7×7 |
-| RTC67133 | mottagare | 1,2/3,3 GHz, FM | 48L QFN 7×7 |
-| RTC6716S | mottagare | 1,2/6,5 GHz, FM | 48L QFN 7×7 |
+| RTC6711 | Receiver | 2.4 GHz FM/FSK | 48L QFN 7×7 |
+| **RTC6715** | **Receiver** | **5.8 GHz FM** | 48L QFN 7×7 |
+| RTC67133 | Receiver | 1.2/3.3 GHz FM | 48L QFN 7×7 |
+| RTC6716S | Receiver | 1.2/6.5 GHz FM | 48L QFN 7×7 |
 
-Sändarna i samma tabell: RTC6701 (2,4 GHz), RTC6705 (5,8 GHz), RTC67033 (1,2/3,3 GHz), RTC6706S (1,2/6,5 GHz). Om RTC6716S täcker 5,8 GHz och är stiftkompatibel med RTC6715 går inte att se utan databladet, som ligger bakom inloggning.
+Same table's transmitters: RTC6701 (2.4 GHz), RTC6705 (5.8 GHz), RTC67033 (1.2/3.3 GHz), RTC6706S (1.2/6.5 GHz). Whether RTC6716S also covers 5.8 GHz and is pin-compatible with RTC6715 cannot be determined without its login-gated datasheet.
 
-## Obelagt
+## Still unproven
 
-- Kretsen i rapidFIRE, Fusion (alla kortrevisioner), SteadyView och Fat Shark Scout.
-- Om någon av dem har LNA eller filter före kretsen, och vilket MF-filter de har.
-- Mätvillkoren bakom −96, −98 och "nära −100 dBm".
-- Vilken krets Skyzones 7,5G-version använder.
-- Om Divimaths sändare DVM3130 är analog.
-
-[rtc]: https://opendevices.ru/wp-content/uploads/2015/02/7058r.pdf
-[rw]: https://www.richwave.com.tw/en/page_prd_new.aspx?Id=8
-[hdz-rtc]: https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/rtc6715.c
-[hdz-gpio]: https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/gpio.c
-[hdz-hw2]: https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/hardware-goggle2.c
-[hdz-hwbp]: https://github.com/hd-zero/hdzero-goggle/blob/7f5feac42c/src/driver/hardware-boxpro.c
-[elrs-svh]: https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/steadyview.h
-[elrs-svc]: https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/steadyview.cpp
-[elrs-rf]: https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/rapidfire.h
-[elrs-tbs]: https://github.com/ExpressLRS/Backpack/blob/d15ed3057e/src/tbs_fusion.cpp
-[oscar-sv]: https://oscarliang.com/skyzone-steadyview-module-fusion-v3-3/
-[oscar-rf]: https://oscarliang.com/immersionrc-rapidfire-module/
-[skyzone]: https://www.skyzonefpv.com/products/skyzone-steadyview-x-5-8ghz-ips-screen-receiver-module
-[irc]: https://www.immersionrc.com/fpv-products/rapidfire/
-[orqa]: https://orqafpv.freshdesk.com/support/solutions/articles/48001280674-rapidfire
-[tbs]: https://www.team-blacksheep.com/media/files/tbs-fusion-manual.pdf
+ICs in rapidFIRE, Fusion revisions, SteadyView, Fat Shark Scout; any input LNA/filter and IF filter; conditions behind −96/−98/near−100 dBm claims; IC in Skyzone 7.5G version; whether Divimath DVM3130 is analog.

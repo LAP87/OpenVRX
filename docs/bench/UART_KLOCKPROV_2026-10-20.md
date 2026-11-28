@@ -1,35 +1,35 @@
-# UART från 27 MHz och SDRAM-PLL: båda läsbara
+# UART checks at 27 MHz and from the SDRAM PLL: both readable
 
-Claudes två nya fasta UART-kontroller kördes på samma Tang Nano 20K som M0/M2a, med oförändrad mottagare vid 115200 8N1. Båda gav **39 av 39 rader exakt enligt mallen**, utan felaktiga eller ofullständiga rader i respektive capture på tio sekunder.
+Claude's two new fixed UART controls ran on the same Tang Nano 20K as M0/M2a, using the unchanged 115200 8N1 reader. Each produced **39/39 exact template rows** in its ten-second capture, with no malformed or incomplete rows.
 
-| Laddad topp | Nominell klocka enligt källa | IOREG | Mottagna byte | Exakta rader | Felaktiga rader |
-|---|---|---|---|---|---|
-| `m2u_uart27` | 27 MHz, direkt kortklocka | 0 | 3 198 | 39 | 0 |
-| `m2u_uart64` | 64,8 MHz, `clocks_sdram` | 0 | 3 198 | 39 | 0 |
+| Loaded top | Nominal source clock | IOREG | Bytes received | Exact rows | Bad rows |
+|---|---|---:|---:|---:|---:|
+| `m2u_uart27` | 27 MHz, direct board clock | 0 | 3,198 | 39 | 0 |
+| `m2u_uart64` | 64.8 MHz, `clocks_sdram` | 0 | 3,198 | 39 | 0 |
 
-Exakt mottagen rad, följd av CRLF:
+Exact received row, followed by CRLF:
 
 ```text
 M rs=5 pass=0012 err=00000000 bits=0123456789ABCDEF0123456789ABCDEF pos=UUUUUUUU
 ```
 
-De två capturerna är byteidentiska, SHA256 `8a2afca1a35c90212a17becd8a8fcf30153a5d7c3f7e1cec6eb04f56291af213`. Tiderna, råbytes före respektive laddning, programmeringsloggar och läshjälparen finns i [råunderlaget](2026-10-20/uart-clock-checks/EVIDENCE.json). Det är inga nya simuleringar eller byggen och inga omförsök av tidigare M2a-prov.
+The captures are byte-identical, SHA256 `8a2afca1a35c90212a17becd8a8fcf30153a5d7c3f7e1cec6eb04f56291af213`. Timings, pre-load raw bytes, programming logs and reader are in the [raw evidence](2026-10-20/uart-clock-checks/EVIDENCE.json). These were not new simulations/builds and did not repeat the earlier M2a test.
 
-## Identitet och laddning
+## Identity and loading
 
-Bitströmmar hämtades med autentiserad git från Core-grenen `bench/bitstreams-2026-10-20`, fryst commit `5a43c830a579b0e092c22ae29638380a62191132`. Källgrenen `bench/uart-check` frystes till `e53c7aa89ce2d7d7cf3460e9bf6b353987ff283d`.
+Bitstreams were fetched with authenticated Git from Core branch `bench/bitstreams-2026-10-20`, frozen commit `5a43c830a579b0e092c22ae29638380a62191132`. Source branch `bench/uart-check` was frozen at `e53c7aa89ce2d7d7cf3460e9bf6b353987ff283d`.
 
-- `m2u_uart27.fs`: 731 566 byte, SHA256 `6d68159b106feea4a16a77841f4440f614baa9064e4419168925a3ae76689f28`.
-- `m2u_uart64.fs`: 738 086 byte, SHA256 `7cba51f0c41e9c996e14e4f585f564ea9f1fead6f9d264438bf55c0d90e048cf`.
+- `m2u_uart27.fs`: 731,566 bytes, SHA256 `6d68159b106feea4a16a77841f4440f614baa9064e4419168925a3ae76689f28`.
+- `m2u_uart64.fs`: 738,086 bytes, SHA256 `7cba51f0c41e9c996e14e4f585f564ea9f1fead6f9d264438bf55c0d90e048cf`.
 
-Båda `.fs` matchade sina manifest, och samtliga 52 manifestinputs per bygge matchade källgrenens Gitblobbar. De sex övriga deklarerade artifacts per bygge fanns inte i bitströmsgrenen; detta är ingen oberoende fullständig bygg-/routegranskning. Källor och constraints visar bara kortklocka, S1, lysdioder och UART på stift 69; ingen SDRAM- eller videoväg används av dessa toppar.
+Both `.fs` files matched their manifests; all 52 manifest inputs per build matched source-branch Git blobs. The six other declared artifacts per build were absent from the bitstream branch, so this is not an independent full build/route audit. Sources and constraints show only board clock, S1, LEDs and UART on pin 69; neither top uses SDRAM or video.
 
-Varje kontroll startades separat med `openFPGALoader -b tangnano20k --ftdi-serial 2025030317 -m`, rc0/DONE. Samma läshjälpare och mottagarinställningar användes. Råbytes som låg före laddningen sparades separat, och inget UART-payload skickades till kortet. Ingen flash skrevs. Efter båda proven återladdades den redan bekräftade rättade M0-bänkbilden till SRAM, rc0; samma bild finns kvar i flash sedan tidigare.
+Each control was loaded separately with `openFPGALoader -b tangnano20k --ftdi-serial 2025030317 -m`, rc0/DONE. The same reader/settings were used. Pre-load raw bytes were saved separately; no UART payload was sent and no flash was written. After both checks, the previously confirmed corrected M0 bench image was reloaded to SRAM, rc0; that image remains in flash from earlier.
 
-## Vad detta säger om M2a
+## What this establishes about M2a
 
-**Detta är inte ett minnesresultat.** `rs=5`, `err=00000000` och resten av raden är fast testtext. Ingen SDRAM läses eller skrivs här, och klockfrekvenserna är nominella källvärden, inte uppmätta frekvenser.
+**This is not a memory result.** `rs=5`, `err=00000000` and the rest of the row are fixed test text. No SDRAM is read or written, and the clock frequencies are nominal source values, not measurements.
 
-Resultatet visar att en känd rad kan överföras genom UART-kedjan i båda dessa byggen. Det tidigare M2a-felets orsak är fortfarande inte fastställd. **Båda nya kontrollerna har IOREG=0; M2a-provet med förvrängd logg hade IOREG=1.** Rapportgenerator, I/O-register och övrig design skiljer sig också, så detta isolerar inte enbart M2a:s textlogik eller bevisar ett generellt PLL-fel.
+The result shows a known row can traverse the UART chain in both builds. It does not establish the cause of the earlier M2a failure. **Both controls use IOREG=0; the distorted M2a log came from IOREG=1.** The report generator, I/O registers and rest of the design also differ, so this does not isolate M2a's text logic or prove a general PLL fault.
 
-Nästa separata uppgift bör granska M2a:s avsändarrad och skillnaderna mot dessa två kontroller. Ett prov med samma fasta rad och IOREG=1 kan vara en riktad nästa fråga, om käll-/bygggranskningen motiverar den. Ingen sådan körning eller firmwareändring gjordes här. Uppgift 47 i arbetsplanen är fortsatt öppen; det finns ännu inget accepterat `rs=5 err=0` från verklig minnesjämförelse eller fysisk S2-felinjektion.
+Task 47 remains open. Next, review M2a's transmitted row and differences from the controls. A fixed-row test with IOREG=1 could be a targeted follow-up if source/build review supports it. No such run or firmware change was made. There is still no accepted `rs=5 err=0` from real memory comparison or physical S2 fault injection.

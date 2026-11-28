@@ -1,50 +1,43 @@
-# Mottagare att få tag på nu: priser och tillgång (2026-10-21)
+# Receivers currently available: price and stock snapshot (2026-10-21)
 
-Underlag till [docs/design/2026-10-21/MOTTAGARE_ALTERNATIV.md](../docs/design/2026-10-21/MOTTAGARE_ALTERNATIV.md). Allt är läst 2026-10-21 med ett amerikanskt sökverktyg; EU-butiker kan saknas i träffarna. Butiker nämns inte och annonser länkas inte (inköpsregeln); sök på modellnamnet. **[S]** = sökutdrag eller annonstext, inte en öppnad tillverkarsida; **[T]** = tillverkaren; **[K]** = projektets kod eller dokument; **[R]** = vårt resonemang. Inget är beställt.
+Background for [Analog receivers with mixers](../docs/design/2026-10-21/MOTTAGARE_ALTERNATIV.md). Checked 2026-10-21 using a US search tool; EU sellers may be missing. In line with purchasing rules, sellers and listing links are omitted; search by model. Evidence tags: **[S]** search snippet/listing text (not an opened manufacturer page), **[T]** manufacturer, **[K]** project code/docs, **[R]** our reasoning. Nothing was ordered.
 
-## RX5808 (modul, SPI)
+## RX5808 (SPI modules)
 
-| Vad | Pris 2026-10-21 | Tillgång | Belägg |
-|---|---|---|---|
-| Annons, Kina-lager | ca 37 EUR | ej angiven | [S] |
-| Annons, Kina-lager (DIYMORE-märkt) | 50,99 USD | ej angiven | [S] |
-| Två annonser, SPI-läge | 21,56 och 48,70 USD | ej angiven | [S] |
-| Annons, USA-lager | 26,99 USD | "Last items in stock", sidan uppdaterad 2026-09-13 | [S] |
-| Fyrpack, SPI-läge, Kina-lager | ca 79 USD för fyra | ej angiven | [S] |
-| "Repurposed": moduler lödda ur ny FPV-utrustning, rengjorda och provade på 5 V, "SPI Mod: Yes" | 17,99 USD | slutsåld | [S], säljarens produktsida |
-| Grossistannonser, minsta order 1–2 st | ca 5–45 USD | ej angiven | [S] |
+| Listing | Observed price | Availability | Evidence |
+|---|---:|---|---|
+| China-stock listing | ~€37 | Not stated | [S] |
+| China-stock DIYMORE-branded listing | $50.99 | Not stated | [S] |
+| Two SPI-mode listings | $21.56 and $48.70 | Not stated | [S] |
+| US-stock listing | $26.99 | “Last items in stock”; page updated 2026-09-13 | [S] |
+| Four-pack, SPI, China stock | ~$79 for four | Not stated | [S] |
+| “Repurposed” modules desoldered from new FPV equipment, cleaned/tested at 5 V, “SPI Mod: Yes” | $17.99 | Sold out | [S], seller page |
+| Wholesale listings, minimum 1–2 units | ~$5–45 | Not stated | [S] |
 
-Jämfört med tidigare noter: 9–13 EUR i annonser december 2025 ([MOTTAGARE_3G3_5G8_2026-10-18.md](MOTTAGARE_3G3_5G8_2026-10-18.md)) och Bardwells "omkring 40 USD" 2026 ([RF-underlaget, tillägget](RF_DIVERSITY_OCH_EGENSTORNING_2026-10-05.md)). Dagens annonser ligger mest på 20–50 USD per modul. En listning långt under det, från en säljare som inte skickar, stämmer med ägarens misstanke om ett gammalt eller felaktigt pris, men det är inte kontrollerat [R]. Att någon säljer moduler lödda ur annan utrustning tyder på knapphet, men ett enstaka fall bevisar ingen marknadsbrist [R].
+Earlier notes reported €9–13 listings in December 2025 (`MOTTAGARE_3G3_5G8_2026-10-18.md`) and Bardwell's “around $40” in 2026 (RF note addendum). Most current listings are $20–50/module. A much cheaper listing from a seller who does not ship could be stale or erroneous, consistent with the owner's suspicion, but this is unverified. A single seller's desoldered modules suggests possible scarcity but does not establish a market shortage. Listings specify different bands (5725–5865 MHz / 8 channels vs 5645–5945 MHz). Inspect SPI revision and SAW-filter marking on incoming modules (`RF_DIVERSITY...`, section 1).
 
-Annonserna anger olika band (5725–5865 MHz med 8 kanaler mot 5645–5945 MHz) [S]. Läs SPI-revisionen och SAW-filtrets märkning på de moduler som kommer ([RF-underlaget](RF_DIVERSITY_OCH_EGENSTORNING_2026-10-05.md), avsnitt 1).
+## Finished receivers and monitors with AV output
 
-## Färdiga mottagare och monitorer med AV-ut
+| Unit | Price snapshot | Relevant details | Evidence |
+|---|---:|---|---|
+| Skyzone RC832S, 48 channels | $79.99 | Two AV outputs; channel memory; older 32-channel RC832 still sold | [S] |
+| Skyzone RC832-HD | Not captured | 3.5 mm AV out, nominal 1.0 Vpp/75 Ω; mini-HDMI upscaled to 720p/1080p; 6–24 V; reseller claims AV path ~20 ms vs HDMI ~40 ms | [S] |
+| Realacc RX5808-PRO-PLUS-OSD goggles module | €49 | One receiver, not two | [S] |
+| DIY RX5808 diversity board with OLED | Not captured | Two RX5808, automatic switching, AV out; based on rx5808-pro-diversity | [S] |
+| FlySight Black Pearl 7-inch | Not captured | **RX1 AV OUT, RX2 AV OUT, DIV AV OUT**; claims simultaneous reception of two channels; 7–28 V; reseller listed in stock; PAL default | [S] |
+| Eachine LCD5802D 7-inch | Not captured | One AV output and one input; switches to stronger receiver, therefore one stream | [S] |
 
-| Enhet | Pris 2026-10-21 | Vad som är intressant | Belägg |
-|---|---|---|---|
-| RC832S (Skyzone), 48 kanaler | 79,99 USD | två AV-uttag, sparar kanalen; gamla 32-kanalers RC832 säljs fortfarande | [S] |
-| RC832-HD (Skyzone) | ej inhämtat | AV-ut 3,5 mm, 1,0 Vpp typ, 75 Ω; mini-HDMI uppskalad till 720p/1080p; 6–24 V; AV-utgången ca 20 ms mot HDMI ca 40 ms enligt en återförsäljare | [S] |
-| RX5808-PRO-PLUS-OSD (Realacc), goggle-modul | 49,00 EUR | en mottagare, inte två | [S] |
-| DIY RX5808-diversitykort med OLED | ej inhämtat | två RX5808, automatisk växling, AV-ut; bygger på rx5808-pro-diversity | [S] |
-| FlySight Black Pearl, 7 tum | ej inhämtat | **RX1 AV OUT, RX2 AV OUT och DIV AV OUT**, "Can receive 2 different channels at the same time", 7–28 V; listad "In Stock" av en återförsäljare; PAL som standard | [S] |
-| Eachine LCD5802D, 7 tum | ej inhämtat | en AV-utgång och en AV-ingång; växlar till den starkare mottagaren, alltså en ström | [S] |
+## SDR for PC testing
 
-## SDR för ett datorprov
-
-| Kort | Pris 2026-10-21 | Belägg |
+| Board | Price snapshot | Evidence |
 |---|---|---|
-| HackRF One | 299 EUR (kampanj, ordinarie 339 EUR) och 321,90 EUR inkl. moms hos två europeiska återförsäljare, båda "in stock" | [S] |
-| AntSDR E200 (AD9361) | se [SDR_5G8_MOTTAGNING_2026-10-19.md](SDR_5G8_MOTTAGNING_2026-10-19.md) (priser 2026-10-19) | [T] |
+| HackRF One | €299 promotional (€339 regular) and €321.90 incl. VAT from two European sellers, both listed in stock | [S] |
+| AntSDR E200 (AD9361) | See `SDR_5G8_MOTTAGNING_2026-10-19.md` (2026-10-19 prices) | [T] |
 
-## Läget hos tillverkare och projekt
+## Manufacturer/project status
 
-- **RichWave** 2026-10-21: tabellen Analog Wireless Audio/Video listar RTC6701, RTC6711, RTC6705, **RTC6715**, RTC67033, RTC67133, RTC6706S och RTC6716S, plus PA-kretsarna RTC75401–RTC76408. Ingen rad har statusmärke (New, NRND, EOL) [T] ([tabellen](https://www.richwave.com.tw/en/page_prd_new.aspx?Id=8)). Oförändrat mot 2026-10-17.
-- **C5VRX** 2026-10-21: `main` på `59dcfce` (11:42 UTC), senaste release `c5vrx5-v5.0.363` (10:29 UTC), tidigare samma vecka 5.0.332 och 5.0.322 (2026-10-20); 356 stjärnor [K] ([releaser](https://github.com/Twotoz/C5VRX/releases)). PR #230 (2026-10-20) anger att bilden försvinner vid ca −92 dBm stillastående och −88 till −90 dBm vid gång, brusgolv −96,7 dBm i 12,9 MHz, brusfaktor ca 6 dB; FINDINGS (PR #226) kalibrerar mot Wi-Fi-radions egen RSSI, inte mot en extern källa [K]. Ingen dämparjämförelse mot RX5808 är publicerad [K].
-- **Seeed XIAO ESP32-C5**: wikin anger dual-band Wi-Fi 2,4/5 GHz, U.FL-kontakt, röd laddningslysdiod och gul användarlysdiod (GPIO27), men ingen strömförbrukning och inte antennens band [T] ([wiki](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/)).
+- RichWave's 2026-10-21 Analog Wireless Audio/Video table lists RTC6701, RTC6711, RTC6705, **RTC6715**, RTC67033, RTC67133, RTC6706S, RTC6716S, and PA ICs RTC75401–RTC76408. None has New, NRND, or EOL status. Unchanged from 2026-10-17. [Manufacturer table](https://www.richwave.com.tw/en/page_prd_new.aspx?Id=8)
+- C5VRX `main` was at `59dcfce` (11:42 UTC) on 2026-10-21; latest release `c5vrx5-v5.0.363` (10:29 UTC), after 5.0.332 and 5.0.322 earlier that week; 356 stars. [Release page](https://github.com/Twotoz/C5VRX/releases). PR #230 (2026-10-20) reports image loss around −92 dBm stationary and −88 to −90 dBm while walking, noise floor −96.7 dBm in 12.9 MHz, and ~6 dB noise figure. FINDINGS/PR #226 calibrates against the Wi-Fi radio's own RSSI, not an external source. No attenuator comparison against RX5808 is published.
+- Seeed XIAO ESP32-C5 wiki lists dual-band 2.4/5 GHz Wi-Fi, U.FL connector, red charge LED, and yellow user LED (GPIO27), but no power consumption or antenna-band specification. [Seeed wiki](https://wiki.seeedstudio.com/xiao_esp32c5_getting_started/)
 
-## Ej verifierat
-
-- Leveranstider till Sverige för någon av annonserna.
-- Att RC832HD:n som blad 15 nämner (2026-10-12) har kommit.
-- FlySight Black Pearls utgångar och nivåer ur ett tillverkardokument; om den fortfarande tillverkas.
-- Priser på RC832-HD, Black Pearl och DIY-diversitykorten.
+Unverified: delivery times to Sweden; whether the RC832-HD mentioned in sheet 15 (2026-10-12) arrived; manufacturer documentation for Black Pearl output levels and continued production; prices for RC832-HD, Black Pearl, and DIY diversity boards.

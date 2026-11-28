@@ -1,26 +1,26 @@
-# M0: rutan fastnade vid vänsterkanten
+# M0: the square stuck at the left edge
 
-Ägaren såg att testbildens ruta efter en stund fastnade till vänster och bara fortsatte uppåt och nedåt. Felet reproducerades i originalets RTL. En separat rättad bänkbitström är nu skriven till kortets flash, återläst av programmeraren och bekräftad av ägaren efter en strömcykel: ”Ja, den startar och fortsätter studsa”.
+The owner saw the test-pattern square stick on the left while continuing to move vertically. The fault was reproduced in the original RTL. A separately corrected bench bitstream was written to flash, read back by the programmer, and confirmed by the owner after a power cycle: “Yes, it starts and keeps bouncing.”
 
-## Orsak
+## Cause
 
-Originalets 11-bitars x-position uppdaterades innan den nya riktningen fick effekt. När positionen var 1 och rutan gick åt vänster blev `1 - 3` lika med 2046 efter heltalsomslag. Därefter växlade både position och riktning mellan `(1, vänster)` och `(2046, höger)`. Höjdrörelsen fortsatte. Första omslaget inträffar på bildruta 778 från startvärdet 100, ungefär 13 sekunder vid nominella 60 bilder/s; tiden är beräknad, inte uppmätt på skärmen.
+The original 11-bit x-position updated before the new direction took effect. At position 1, moving left made `1 - 3` wrap to 2046. Position and direction then alternated between `(1, left)` and `(2046, right)`, while vertical motion continued. The first wrap occurs at frame 778 from initial value 100 (about 13 seconds at nominal 60 fps); the time is calculated, not measured on the display.
 
-Detta gäller den laddade M0-källan från Core `bf05ac0`. Samma rörelseblock finns i granskad Core-main `8dff8d1`. Testbildens ursprungliga hårdvaruobservation styrkte bild och rörelse vid observationstillfället, men fångade inte felet efter längre körning. Start- och bildresultaten står kvar; obegränsad korrekt studs var inte verifierad då.
+This applies to the loaded M0 source from Core `bf05ac0`; the same motion block was present in reviewed Core `main` `8dff8d1`. The initial hardware observation confirmed the picture and motion at that moment, but did not catch the longer-run fault.
 
-## Privat rättning och verifiering
+## Private fix and verification
 
-Rättningen begränsar positionen till bildkanten innan riktningen vänds. X hålls inom 0–1216 och Y inom 0–656, så hela rutan på 64×64 pixlar ryms. Bara rörelseblocket i `gateware/top/m0_testpattern.v` ändrades. Pinnarna, klockorna, DVI-sändaren och övrig Core-kod är oförändrade.
+The fix clamps position to the image boundary before reversing direction. X stays within 0–1216 and Y within 0–656, keeping the 64×64 square on-screen. Only the motion block in `gateware/top/m0_testpattern.v` changed; pins, clocks, DVI transmitter and other Core code were unchanged.
 
-- Riktad Icarus-simulering av den faktiska M0-toppen med stubbar för klockor, videotiming och sändare: 5 000 bildrutor och 5 000 kontroller av stillastående position mellan bildpulser. Detta isolerar rörelsen; det är ingen simulering av HDMI eller PLL.
-- Originalet reproducerade omslaget och låg kvar i x=1/2046. Det fungerade som den negativa kontrollen. Kandidaten matchade en oberoende heltalsmodell för samtliga bildrutor: sex besök vid vardera sidokanten, sju vid överkanten och åtta vid underkanten, utan position utanför bildytan.
-- Första privata läshjälparen stannade efter originalsimuleringen eftersom den inte väntade sig Icarus egen rad efter `$finish`. Hjälparen och originalspåret är bevarade. En separat fortsättning läste samma originalspår och körde den ännu inte startade kandidaten. Originalets native-returkod sparades inte separat före läsfelet och anges därför inte som ett separat kvitterat rc0. Kandidatens kompilering och körning har sparade rc0. Ingen originalsimulering kördes om.
-- Ett nytt M0-bygge från fryst `bf05ac0` plus den enda patchen tog 46,503 s, rc0, utan signaler eller omförsök. Seed 0, IOREG 0, HDMI 0 och VINTERP 0. Sista routade klockorna: pixel 150,13 MHz och 27-MHz-domänen 310,27 MHz, båda godkända mot byggkravet 75 MHz.
-- Samtliga 207 källfiler kontrollerades mot baskällans Gitblobbar: exakt toppens rörelseblock skiljer. Byggmanifestets 50 inputs och sju artifacthashar kontrollerades. Genererade pinnconstraints är identiska med den tidigare M0-versionens.
-- SRAM-laddning rc0, därefter ägarens bekräftelse: ”Ja, den studsar tillbaka och fortsätter”. Den rättade versionen skrevs sedan med openFPGALoader `-f --verify`, rc0, följt av bekräftad start och fortsatt studs efter ur- och inkopplad USB-ström.
+- A targeted Icarus simulation of the actual M0 top with clock, video-timing and transmitter stubs covered 5,000 frames plus 5,000 hold checks between frame pulses. It isolates motion; it does not simulate HDMI or the PLL.
+- The original reproduced the wrap and remained at x=1/2046 (negative control). The candidate matched an independent integer model on every frame: six visits to each side, seven to the top and eight to the bottom, with no off-screen position.
+- The first private reader stopped after the original simulation because it did not expect Icarus's extra `$finish` line. The helper and original trace are preserved; a separate continuation read that same trace and ran the not-yet-started candidate. The original native return code was not saved separately, so it is not reported as a separately acknowledged rc0. Candidate compile and run have saved rc0. The original simulation was not rerun.
+- A new build from frozen `bf05ac0` plus the single patch took 46.503 s, rc0, with no warnings or retries. Seed 0, IOREG 0, HDMI 0, VINTERP 0. Final routed clocks were 150.13 MHz (pixel) and 310.27 MHz (27 MHz domain), both passing the 75 MHz build requirement.
+- All 207 source files were checked against base Git blobs; only the motion block differed. The 50 manifest inputs and seven artifact hashes were checked. Generated pin constraints match the prior M0 build.
+- SRAM load completed rc0; the owner confirmed continued bouncing. The corrected build was then written using openFPGALoader `-f --verify`, rc0, and confirmed to start and keep bouncing after USB power was removed and restored.
 
-**Bitström i flash:** SHA256 `dea73706130d512345e01d3ddc7b6d41d3e80b34144d3c568b33c26bcfc25fd3`, 842 822 byte. Baskälla `bf05ac0feed58c3295949a6f3b4ee55c886cd1e2`, tree `49923a6dda3c8f3466eff76ddaa7d835f1785c1d`, plus rörelsepatch SHA256 `0f37bb90f9066afceb66d54d37f9b95f59329d14b8f56c96376d10581866a18d`.
+**Bitstream in flash:** SHA256 `dea73706130d512345e01d3ddc7b6d41d3e80b34144d3c568b33c26bcfc25fd3`, 842,822 bytes. Base source `bf05ac0feed58c3295949a6f3b4ee55c886cd1e2`, tree `49923a6dda3c8f3466eff76ddaa7d835f1785c1d`, plus motion patch SHA256 `0f37bb90f9066afceb66d54d37f9b95f59329d14b8f56c96376d10581866a18d`.
 
-Det är en **privat bänkversion**, inte en ny Core-main-revision. Ingen Core-commit eller sammanslagning gjordes; patchen och det riktade regressionstestet behöver föras in i en separat Core-uppgift med dess vanliga granskningskrav. Ingen helsvit kördes om för detta bänkprov. Inga tidigare källor, byggen eller råspår ändrades.
+This remains a **private bench build**, not a new Core `main` revision. No Core commit or merge was made; port the patch and targeted regression into a separate Core task and follow its review requirements. No full suite was rerun. Original sources, builds and traces were preserved.
 
-Original, patch, testbänk, spår, byggmanifest, programmeringsloggar och ägarens svar finns privat i `private/notes/bench_home_2026-10-20/m0-motion/`. SDRAM-provet är fortfarande ej avgjort på grund av oläsbar UART-logg; TVP, RF och mottagarkedjan är inte provade genom denna rättning.
+Original, patch, testbench, traces, build manifest, programming logs and owner confirmation are in the private `private/notes/bench_home_2026-10-20/m0-motion/` record. The SDRAM result remains unresolved because its UART log was unreadable; this fix did not test TVP, RF or the receiver chain.

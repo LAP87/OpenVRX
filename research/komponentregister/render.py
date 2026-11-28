@@ -8,31 +8,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SECTIONS = {
-    'core': 'Aktuell Core och bänkhårdvara',
+    'core': 'Core and bench hardware',
     'bom': 'Puck rev A BOM',
-    'decoders': 'Alternativa videodekodrar',
-    'video_out': 'FPGA minne och bildutgång',
-    'measurement': 'RF och mätning',
-    'power_control': 'Kraftförsörjning styrning och SBC spår',
-    'vtx': 'VTX kandidater från samtalet',
-    'vtx_external': 'Övriga namn i OpenVTX research',
-    'osd': 'Sändarsidans OSD hårdvara',
-    'reference_hardware': 'Jämförelseprodukter och övriga hårdvarureferenser',
-    'projects': 'Projekt och verktyg',
-    'interfaces': 'Gränssnitt och signaler',
+    'decoders': 'Alternative video decoders',
+    'video_out': 'FPGA, memory and video output',
+    'measurement': 'RF and measurement',
+    'power_control': 'Power, control and single-board computers',
+    'vtx': 'Video transmitter candidates',
+    'vtx_external': 'Other parts in OpenVTX research',
+    'osd': 'Transmitter-side OSD hardware',
+    'reference_hardware': 'Comparison products and reference hardware',
+    'projects': 'Projects and tools',
+    'interfaces': 'Interfaces and signals',
 }
 STATUS = {
-    'core_target': 'Core mål', 'bom': 'BOM rev A', 'bom_dnp': 'BOM DNP',
-    'in_use': 'Används i utvecklingen', 'planned': 'Planerat',
-    'research': 'Research', 'reference': 'Referens', 'not_selected': 'Ej valt',
+    'core_target': 'Core target', 'bom': 'BOM rev A', 'bom_dnp': 'BOM DNP',
+    'in_use': 'In development', 'planned': 'Planned',
+    'research': 'Research', 'reference': 'Reference', 'not_selected': 'Unselected',
 }
-OWNERSHIP = {'owned': 'Hemma', 'ordered': 'Beställt',
-             'not_reported': 'Ej uppgivet', 'not_applicable': 'Ej tillämpligt'}
+OWNERSHIP = {'owned': 'On hand', 'ordered': 'Ordered',
+             'not_reported': 'Unreported', 'not_applicable': 'Not applicable'}
 LIFECYCLE = {
-    'unknown': 'Ej kontrollerad', 'not_applicable': 'Ej tillämpligt',
-    'active': 'Active', 'active_reported': 'Active enligt tidigare källnotering',
+    'unknown': 'Unchecked', 'not_applicable': 'Not applicable',
+    'active': 'Active', 'active_reported': 'Reported active',
     'production': 'Production', 'recommended_for_new_designs': 'Recommended for New Designs',
-    'discontinued': 'Discontinued', 'nrnd_reported': 'NRND enligt tidigare källnotering',
+    'discontinued': 'Discontinued', 'nrnd_reported': 'Reported NRND',
 }
 
 
@@ -79,82 +79,34 @@ def render():
     if len(bom_refs) != len(set(bom_refs)):
         raise ValueError('A BOM placement is mapped more than once')
     counts = Counter(p['section'] for p in parts)
-    header = f'''# OpenVRX komponenter och research
+    header = f'''# Component and research register
 
-Register över {len(parts)} komponent-, projekt- och gränssnittsposter, grundat på
-projektsamtalet, befintliga research-anteckningar och den exporterade rev A BOM:en.
-Uppdaterat 2026-10-08. Alla {len(bom_refs)} schemapositioner i BOM-exporten är mappade,
-även generiska delar, testpunkter, monteringshål och DNP-positioner.
+This snapshot records {len(parts)} parts, projects and interfaces as of October 8, 2026. All {len(bom_refs)} placements in the Puck rev A bill of materials are accounted for, including test points, mounting holes and do-not-populate items.
 
-[components.csv](components.csv) är registret som ändras. Det innehåller även
-MPN, alias/varianter, tillverkare, omfattning, ägarstatus, antal, referensbeteckningar,
-footprint, livscykel och datum för livscykelkontroll, primärlänk och nästa kontroll.
-[sources.csv](sources.csv) håller källornas filvägar, läsdatum, versionslås och
-SHA-256 för lokala underlag. Den här läsvyn genereras med [render.py](render.py).
+The receiver design runs from RX5808/RTC6715 through TVP5150AM1 to the GW2AR-18 FPGA and DVI/HDMI. The rev A BOM covers the decoder board. The FPGA, receivers and OLED are external. “Core target” describes the gateware design, “BOM rev A” identifies schematic placements, and “in development” identifies tools or interfaces in use. Physical test results are recorded in the [bench notes](../../docs/BENCH.md).
 
-## Så läses läget
+### Inventory on October 8
 
-**Core mål** betyder att gatewaren utvecklas mot delen. **BOM rev A** betyder
-att den finns i den nuvarande schemaexporten. **Används i utvecklingen** gäller
-projekt, verktyg och implementerade gränssnitt. Inget av detta betyder att
-OpenVRX har körts på hårdvara. **Research**, **Referens** och **Planerat** är
-separata från ett valt eller verifierat komponentval.
+The owner had an unopened Eachine Moneagle and an analog camera/VTX package labelled `S2-OSD`. Its leaflet says `5.8G 40CH AIO FPV CAMERA`. The board revision, chip markings, leaflet specifications and pinout still needed checking. The Tang Nano 20K was due October 9. Unreported ownership is recorded separately. `design_qty` counts schematic placements.
 
-Hemma: Eachine Moneagle i förpackning och ett kamera/VTX-set som ägaren uppger
-ankom 2026-10-08. Kartongetiketten är `S2-OSD`; lösbladet är märkt
-`5.8G 40CH AIO FPV CAMERA`. Exakt modell och kretskort är inte identifierade.
-Beställt: Tang Nano 20K; ägaren väntar leverans 2026-10-09 (ej mottaget per
-2026-10-08). Lösbladets uppgifter har inte verifierats mot hårdvaran; inget
-har provats på hårdvara. Övrigt innehav är **ej uppgivet**; antalet i
-`design_qty` gäller konstruktionen, inte lagret.
-Kontrollerad livscykel innebär inte kontrollerad tillgång.
+### Updating the register
 
-`C` identifierar fysisk komponent, modul, produkt eller kortfamilj; `B` en
-generisk BOM-grupp; `P` ett projekt eller verktyg; `I` ett gränssnitt/signal.
-ID:n är interna och får inte återanvändas. Schemat har sina egna beteckningar,
-till exempel U4/U5, och tillverkarens orderkod ligger i `part_number`.
-`aliases` innehåller också familjenamn och närliggande varianter; fältet är
-inte ett påstående om elektrisk eller mekanisk utbytbarhet.
+Edit [components.csv](components.csv) and [sources.csv](sources.csv), then run `python3 research/komponentregister/render.py` from the hub. Use `--check` to validate the CSVs against this view. Check names, part numbers and aliases before assigning a new ID. Reuse the existing ID for new evidence. IDs beginning C identify hardware, B generic BOM groups, P projects and tools, and I interfaces. Aliases can denote related parts with different pinouts or footprints.
 
-Läsdatum i källtabellen är när underlaget lästes. En äldre livscykelnotering
-behåller sitt ursprungliga datum i CSV:n. Poster från extern OpenVTX-research
-är namnkandidater; klassificering och specifikationer därifrån behöver egen
-kontroll innan komponentval. Butiker, priser och inköpslänkar ingår inte.
+Keep the original source date, revision and hash. Cite inventory changes to the owner, BOM changes to an export, and hardware results to a measurement. Map each reference designator once, verify quantities and footprints, and recheck lifecycle before ordering. Lifecycle checks do not establish availability.
 
-## Samband att behålla
-
-- Mottagarkedjan: RX5808/RTC6715 → TVP5150AM1 → Core på GW2AR-18 → DVI/HDMI.
-- Rev A är ett separat dekoderkort. FPGA, mottagarmoduler och OLED ligger utanför dess BOM.
-- OpenOSD-X och OpenPixelOSD skapar analog OSD före mottagaren. Core behöver
-  verifiera den färdiga OSD-bilden genom avkodning, mixning och skalning.
-  MSP DisplayPort är FC:ns ritkommandon till OSD:n; egen telemetrirendering
-  i Core kräver en separat dataväg. Se SRC23 och SRC24.
-- LMX/HMC/MAX/RF-förstärkarna hör till ett möjligt framtida analogt VTX-spår.
-  De är inte tillägg till rev A BOM eller ett valt RF-schema.
-
-## Underhåll
-
-1. Sök på namn, MPN och alias innan en post läggs till. Lägg ny evidens på
-   befintligt ID; ge en annan ordervariant en egen post när skillnaden spelar roll.
-2. Spara ursprung, roll, projektläge och nästa kontroll. Ange saknad identitet
-   som okänd; gör inte ett familjenamn till en verifierad orderkod.
-3. Ändra innehav efter ägaruppgift, BOM-status efter schemaexport och
-   hårdvarustatus efter mätning. Behåll äldre källor när ny evidens tillkommer.
-4. Vid ny BOM-export: mappa varje referensbeteckning en gång, kontrollera
-   mängder och footprint, och omkontrollera livscykeln före kortbeställning.
-5. Kör `python3 research/komponentregister/render.py` från OpenVRX-navet.
-   Kör samma kommando med `--check` för att kontrollera CSV och läsvy utan att skriva.
+OpenOSD-X and OpenPixelOSD draw graphics onto analog video before reception. Testing them in Core means checking those pixels through decoding, mixing and scaling. Rendering MSP DisplayPort commands in Core would need a separate data path (SRC23–24). Parts listed for a future analog transmitter are research candidates outside the decoder BOM.
 
 ## Index
 
-| Grupp | Poster |
+| Group | Records |
 |---|---:|
 '''
     lines = [header.rstrip()]
     for section, title in SECTIONS.items():
         lines.append(f'| {title} | {counts[section]} |')
     for section, title in SECTIONS.items():
-        lines += ['', f'## {title}', '', '| ID | Namn och varianter | Klass / typ | Projektläge | Roll och underlag |', '|---|---|---|---|---|']
+        lines += ['', f'## {title}', '', '| ID | Name and variants | Class / type | Status | Role and sources |', '|---|---|---|---|---|']
         for part in (p for p in parts if p['section'] == section):
             name = part['name'] + (f' ({part["aliases"]})' if part['aliases'] else '')
             status = STATUS[part['status']]
@@ -164,23 +116,25 @@ kontroll innan komponentval. Butiker, priser och inköpslänkar ingår inte.
                 status += '; ' + LIFECYCLE[part['lifecycle']] + ' ' + part['lifecycle_checked_on']
             notes = part['notes']
             if part['refs']:
-                notes = f'{part["design_qty"]} st: {part["refs"]}. ' + notes
+                notes = f'Qty {part["design_qty"]} ({part["refs"]}). ' + notes
             links = []
             for sid in part['source_ids'].split(';'):
                 source = source_by_id[sid]
-                links.append(f'[{sid}]({source["url"]})' if source['url'] else sid)
+                links.append(f'[{sid}]' if source['url'] else sid)
             if part['primary_url']:
-                links.append(f'[Primärkälla]({part["primary_url"]})')
+                links.append(f'[Manufacturer/source]({part["primary_url"]})')
             lines.append('| ' + ' | '.join(cell(v) for v in [part['id'], name, f'{part["class"]} / {part["kind"]}', status, notes + ' ' + ', '.join(links)]) + ' |')
-    lines += ['', '## Källor', '', '| ID | Underlag | Källversion och datum | Läsdatum |', '|---|---|---|---|']
+    lines += ['', '## Sources', '', '| ID | Source | Revision and date | Accessed |', '|---|---|---|---|']
     for source in sources:
         title = f'[{source["title"]}]({source["url"]})' if source['url'] else source['title']
-        version = source['revision'][:12] or 'Ingen versionslåsning'
+        version = source['revision'][:12] or 'Unpinned'
         if source['source_date']:
             version += '; ' + source['source_date']
         if source['notes']:
             title += '. ' + source['notes']
         lines.append('| ' + ' | '.join(cell(v) for v in [source['id'], title, version, source['read_on']]) + ' |')
+    lines.append('')
+    lines.extend(f'[{s["id"]}]: {s["url"]}' for s in sources if s['url'])
     return '\n'.join(lines) + '\n', len(parts), len(bom_refs)
 
 

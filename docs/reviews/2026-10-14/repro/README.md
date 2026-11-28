@@ -1,22 +1,20 @@
-# Återskapa granskningens körningar
+# Reproduce the October 14 review
 
-Allt körs mot en orörd utcheckning av OpenVRX-Core med dess `.venv` och Icarus Verilog 12. `results.txt` är från Core 072dbde. Skripten ändrar ingen RTL; testbänkar och loggar hamnar i `gateware/sim/build/review2_*` (ignoreras av git).
+Use Core’s Python environment and Icarus Verilog 12. The [recorded output](results.txt) comes from Core `072dbde`. The scripts leave generated files under `gateware/sim/build/review2_*`. From this directory run:
 
-```bash
-OPENVRX_CORE=/sökväg/till/OpenVRX-Core ./run_all.sh | tee results.txt
+```sh
+OPENVRX_CORE=/path/to/OpenVRX-Core ./run_all.sh | tee results.txt
 ```
 
-Cirka två minuter. Efter rättningarna (RS-1 och FL-1 sammanslagna i Core) säger de två första skripten att fyndet inte återskapas; det är meningen.
+Allow about two minutes. After the RS-1 and FL-1 fixes, those historical failure cases should stop reproducing. See the [findings and issue links](../ADVERSARIAL_REVIEW_2.md).
 
-| Fil | Fynd | Vad den gör |
-|---|---|---|
-| `review2_mixer_weak.py` | RS-1 | Mixern (RTL och modell) med A olåst och ur takt, B svag: E1. Utan varningen: E1c. I takt: E1p. Återanvänder strömmarna och `check()` ur Core:s `sim/test_mixer.py` |
-| `review2_rssi_margin.py` | RS-2 | `model/rssi_ref.py` med A fast och B med brus kring tröskeln, 20 000 avläsningar per rad |
-| `review2_flash_interrupted.py` | FL-1 | Avbruten radering och programmering mot `model/flash_store_ref.py` (numpy för räkningen, varje fel bekräftat med `scan()`), sedan RTL:en på den första felande avbilden via `sim/test_flash_store.py` |
-| `review2_scan_ties.py` | SC-1 | `model/chan_scan_ref.py` med två rena kanaler, en brusig och en ren, och bara en brusig |
-| `review2_hdmi_independent.py` | HD-1 | `sim/tb_hdmi.v` i HDMI (`RGB_FULL` 1 och 0) och DVI, avkodad av en avkodare skriven för granskningen |
-| `review2_vinterp_full.py` | VI-1 | `fb_display.v` med `VINTERP = 1` och `genlock_timing.v` i full 720-radsgeometri; källrader och vikt för varje utrad mot avbildningen |
+| Script | Scope |
+|---|---|
+| `review2_mixer_weak.py` | RS-1 on RTL and model. Compare a weak healthy receiver with an unlocked asynchronous peer, then remove the warning or align the channels. |
+| `review2_rssi_margin.py` | RS-2 on the RSSI model. Use fixed A and noisy B around the threshold, 20,000 reads per case. |
+| `review2_flash_interrupted.py` | FL-1 on the flash model, confirming each candidate with `scan()` and checking the first failing image in RTL. Independent zero-bit transitions are an assumed interruption model. |
+| `review2_scan_ties.py` | SC-1 on the scan model. Compare two clean channels, noisy/clean, and one noisy channel. |
+| `review2_hdmi_independent.py` | HD-1 on the RTL testbench. Independently decode HDMI with both RGB range settings and DVI. |
+| `review2_vinterp_full.py` | VI-1 on `fb_display.v` with interpolation and full 720-line output. Compare source rows and weights against the mapping. |
 
-Två saker att känna till:
-- Modellen för en avbruten radering (varje nollbit satt med sannolikheten p, oberoende) är ett antagande. XTX beskriver inte vad ett avbrott lämnar, och databladet gick inte att läsa.
-- RS-2, SC-1 och FL-1:s räkning körs på modellerna. Core:s egna test håller dem lika med RTL (`sim/test_rssi_adc.py`, `sim/test_chan_scan.py`, `sim/test_flash_store.py`); RS-1, FL-1:s första avbild, HD-1 och VI-1 körs på RTL:en.
+Core has separate tests comparing the RSSI, scan and flash models with RTL. The reported interruption frequencies depend on the assumed bit behaviour.

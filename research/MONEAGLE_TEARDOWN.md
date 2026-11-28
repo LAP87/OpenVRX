@@ -1,54 +1,31 @@
-# Eachine Moneagle — vad finns inuti (2026-10-01)
+# Eachine Moneagle: internal hardware (2026-10-01)
 
-**Inget publicerat schema hittades.** Sökt på Moneagle-schema, teardown, kortnamn och OEM-tillverkare. Det som finns är en japansk recension med isärtagning och bilder ([drone4 del ②](https://drone4.blog.fc2.com/blog-entry-1687.html), 2020) samt tillverkarsidor. Bilderna är sparade lokalt för research i `research/raw/moneagle/drone4_imgs/` och får inte publiceras vidare (bloggen förbjuder återpublicering).
+No published schematic was found. Evidence is a 2020 Japanese teardown with photos ([drone4, part 2](https://drone4.blog.fc2.com/blog-entry-1687.html)) and manufacturer pages. Teardown images are stored in `research/raw/moneagle/drone4_imgs/` for research and must not be republished; the blog prohibits republication.
 
-## Fynd
-
-| Del | Vad bilderna visar | Säkerhet |
+| Part | What the photos/manual show | Confidence |
 |---|---|---|
-| Huvudkort | **LST-R022_V1.3**, datumkod 2031 (≈ vecka 31, 2020). Bloggen läste "I_ST-R002" men närbilden visar LST-R022. | Hög (läst på närbild) |
-| **Videodekoder** | **TI TVP5150AM1** (32-stifts QFP, märkt "5150AM1 / 79T / CCN9") | Hög (läst på närbild) |
-| DVR/display-SoC | 64-stifts LQFP, märkning ser ut som "DKN375A1-2013" — **oidentifierad** (suddig bild, inga sökträffar) | Låg |
-| Minne | Winbond-krets bredvid SoC:n (modell ej läsbar) | Medel |
-| Mottagare | Skärmad modul med kastellerade kanter vid SMA-kontakten; manualen: "Built-in Dual module and dual system", "Dual diversity receiver" | Medel; om den mixar eller bara växlar är okänt |
-| Panel | 5" IPS 800×480 via **40-polig FPC** (typiskt parallellt RGB-gränssnitt för denna panelstorlek — ej verifierat) | Medel |
-| Avlusning | Två 3-stifts footprints: **STK-DBG** och **SSD-DBG** (troligen UART eller programmering) | Märkning hög, funktion okänd |
-| Övrigt | 1S 4000 mAh, DC 5–23 V in, microSD (DVR), högtalare på kontakt; flera kretsar under ledande avskärmningstejp | Hög |
-| AV-kontakt | Manualen: "AV video input, Audio output" → **ingen videoutgång** | Hög |
+| Main board | **LST-R022_V1.3**, date code 2031 (about week 31, 2020). Blog read “I_ST-R002”; close-up reads LST-R022. | High |
+| Video decoder | **TI TVP5150AM1**, 32-pin QFP marked “5150AM1 / 79T / CCN9” | High |
+| DVR/display SoC | 64-pin LQFP appears to read “DKN375A1-2013”; unidentified due to blurred photo and no search results | Low |
+| Memory | Winbond chip beside SoC; model unreadable | Medium |
+| Receiver | Shielded castellated module near SMA; manual says “Built-in Dual module and dual system” / “Dual diversity receiver”; mixing vs switching unknown | Medium |
+| Panel | 5-inch IPS, 800×480, 40-pin FPC; likely parallel RGB for this size, unverified | Medium |
+| Debug | Two 3-pin footprints marked **STK-DBG** and **SSD-DBG**, likely UART or programming; function unknown | Label high, function unknown |
+| Other | 1S 4000 mAh battery, DC 5–23 V input, microSD DVR, speaker connector, several ICs under conductive shielding tape | High |
+| AV connector | Manual says “AV video input, Audio output”: **no video output** | High |
 
-Tillverkare: kortprefixet "LST" matchar Lst Co., Ltd (kinesisk FPV-tillverkare: LST-monitorer, LST-S2/S4 AIO-kameror). DMKR säljer i dag en "Moneagle" och listar **"AV Input, HDMI input"** — sannolikt en nyare revision än projektägarens Eachine-exemplar (ej verifierat).
+“LST” matches Lst Co., Ltd, a Chinese FPV manufacturer (LST monitors and LST-S2/S4 AIO cameras). DMKR currently lists a “Moneagle” with “AV Input, HDMI input”, probably a newer revision than the owner's Eachine unit; this is unverified.
 
-## Evidensläge (förtydligat 2026-10-01 efter Astras granskning)
+## Evidence limits and possible use
 
-Fynden ovan gäller **den Moneagle som drone4 tog isär 2020** (kort LST-R022_V1.3). **projektägarens exemplar är inte kontrollerat** — kortrevision och dekoder kan skilja. Vilket utgångsformat TVP:n är konfigurerad för (inbäddad BT.656-synk eller separata synkstift) och om avtappning påverkar Moneagles egen bild är också overifierat. Foto- och mätlistan nedan avgör om spåret håller.
+Findings apply only to the unit disassembled by drone4 in 2020 (LST-R022_V1.3). The owner's unit has not been inspected; its board revision and decoder may differ. It is unknown whether its TVP5150 is configured for embedded BT.656 sync or separate sync pins, or whether tapping the bus would affect the Moneagle's own display.
 
-## Varför detta kan vara riktigt bra för projektet (om det bekräftas)
+If confirmed, this could be a ready-made TVP5150AM1 development platform matching the rev A decoder. Its 8-bit BT.656 data + 27 MHz clock could be passively monitored by an FPGA (e.g. Tang Nano) to develop frame buffering, deinterlacing, and HDMI output using live FPV video before our board exists. This also makes the owner's HDMI-output idea feasible by tapping TVP5150 BT.656 → FPGA → HDMI, rather than the panel bus: ten wires (D0–D7, PCLK, GND), short run, series resistors at the tap. The simplest analog video tap is CVBS between receiver module and TVP input (through a coupling capacitor) into an external AV-to-HDMI converter.
 
-1. **Moneagle kan vara en färdig TVP5150AM1-utvecklingsplattform.** Samma dekoder som valts för rev A. Dekoderns digitala BT.656-utgång (8 databitar + 27 MHz klocka) finns på kortet. Man kan **lyssna passivt** på den bussen med en FPGA (t.ex. Tang Nano-kort) och utveckla bildbuffert, deinterlacing och HDMI-utgång mot riktig FPV-video innan vårt eget kort finns.
-2. **Din ursprungliga idé — HDMI-utgång på Moneagle — blir möjlig** på det här sättet: inte via panelbussen, utan genom att avlyssna TVP5150AM1:s BT.656-utgång → FPGA → HDMI. Tio trådar (D0–D7, PCLK, GND), kort avstånd, seriemotstånd vid avtappningen.
-3. **Enklaste uttaget av analog bild:** CVBS mellan mottagarmodulen och TVP5150AM1:s ingång (via kopplingskondensator) → extern AV→HDMI-konverterare.
+Tap rules if pursued: never drive TVP5150 I2C from FPGA; Moneagle SoC owns it. Listen only. Use about 47–100 Ω series resistance close to the tap, short ribbon, common ground. Even passive wires/input capacitance load the 27 MHz bus, so verify the Moneagle's display remains unaffected.
 
-Regler för avtappning (om vi gör det):
-- FPGA:n får **aldrig driva** TVP5150:s I2C — det sköts av Moneagles SoC. Bara lyssna.
-- Seriemotstånd ~47–100 Ω nära avtappningen, kort flatkabel, gemensam jord.
-- Avsikten är **passiv** avlyssning utan kapade spår. Trådar och FPGA-ingångar belastar ändå 27 MHz-bussen (kapacitans); att Moneagles egen bild är opåverkad ska kontrolleras efter inkoppling.
+## Inspection checklist for the owner's unit
 
-## Foto- och mätlista för ditt exemplar
+Disassemble as in drone4: four rear corner screws, carefully release top/bottom clips, watch internal ribbon cables. Photograph sharply, top-down, with a ruler if possible: both sides of board (battery is soldered; do not lift by wires); the 64-pin IC from several angles; TVP5150 plus nearby parts/crystal (confirm 14.31818 MHz); Winbond marking; under one edge of gray shielding tape (replace it afterward); receiver shield/castellations and both SMA paths; panel FPC marking and both ends of white ribbons; STK-DBG/SSD-DBG.
 
-Ta isär enligt drone4: fyra skruvar i hörnen bak, försiktigt med snäpplås upp/ner och flatkablarna inuti.
-
-**Makrobilder (rakt uppifrån, skarpt, gärna med linjal i bild):**
-1. Hela kortet, båda sidor om möjligt (batteriet är lödd — lyft inte i kablarna).
-2. **Den stora 64-stifts kretsen** — märkningen tydligt läsbar (flera vinklar mot ljuset).
-3. TVP5150AM1 med omgivande komponenter och kristall (bekräfta 14,31818 MHz-kristall).
-4. Winbond-kretsen (hela märkningen).
-5. Under den grå avskärmningstejpen: lyft tejpen försiktigt i ena kanten och fotografera vad som finns under (troligen panel-/skalningskrets). Tryck tillbaka efteråt.
-6. Mottagarmodulens skärmplåt och kastellerade kanter; båda SMA-kontakterna och vart de leder.
-7. 40-poliga panel-FPC:ns tryck (artikelnummer på flexen) och båda vita flatkablarnas ändar.
-8. STK-DBG och SSD-DBG.
-
-**Mätningar (multimeter, utan ström först):**
-- STK-DBG / SSD-DBG: vilket stift är GND? Med ström: spänning på övriga stift (3,3 V-nivå tyder på UART).
-- Kontinuitet från mottagarmodulens videoutgång till TVP5150AM1:s AIP1A (stift 1 enligt TI-databladet — kontrolleras i WP5).
-
-Med bilderna kan vi identifiera SoC:n, rita ett partiellt blockschema och välja avtappningspunkter.
+With power removed, use a meter to find GND on debug pads. Powered, check other pads for voltage (3.3 V suggests UART). Check continuity from receiver video out to TVP5150AM1 AIP1A (pin 1 per TI datasheet; verify in WP5). Photos can identify the SoC, support a partial block diagram, and locate tap points.

@@ -1,27 +1,19 @@
-# Första bild: analog AIO-kamera → Moneagle
+# First picture: analog AIO camera → Moneagle
 
-Rapporterat av projektägaren 2026-10-09. Resultatet är observerat på
-bänken; Codex har inte själv utfört eller mätt testet.
+Reported by the project owner on 2026-10-09. This was an observed bench result; Codex did not perform or measure the test.
 
-## Uppställning och resultat
+## Setup and result
 
-- Analog AIO-kamera med VTX, förpackning märkt **S2-OSD**.
-- Kameran/VTX:n matades med **4,2 V från ett bänkaggregat**.
-- **Eachine Moneagle** startades och visade kamerabilden direkt.
-- Ingen manuell kanalsökning eller kanaländring behövdes.
-- Byte mellan **PAL och NTSC provades inte**.
+- Analog AIO camera with VTX, package marked **S2-OSD**.
+- Camera/VTX powered at **4.2 V from a bench supply**.
+- **Eachine Moneagle** was powered on and displayed the camera picture immediately.
+- No manual channel search or channel change was needed.
+- Switching between **PAL and NTSC was not tested**.
 
-Detta bekräftar en fungerande bildkedja från kameran via dess sändare
-till Moneagles mottagning och skärm i den provade uppställningen.
-Det visar inte om monitorn använde en redan vald kanal eller automatisk
-sökning. Aktivt band, kanal, frekvens och videostandard antecknades inte.
+This confirms a working picture path from camera through its transmitter to the Moneagle receiver and display in the tested setup. It does not establish whether the monitor used a preselected channel or automatic search. Active band, channel, frequency and video standard were not recorded.
 
-## Återstående kontroller
+## Remaining checks
 
-Nästa korta bänktest är att anteckna band/kanal och aktiv videostandard,
-prova PAL respektive NTSC och kontrollera att bilden återkommer efter
-omstart. Strömförbrukning, räckvidd, sändareffekt och latens är inte mätta.
-Manualens uppgift om 25 mW är en specifikation, inte ett mätresultat.
+For the next short bench test, record band/channel and active video standard, test PAL and NTSC, and confirm the picture returns after restart. Current draw, range, transmitter power and latency were not measured. The manual's 25 mW value is a specification, not a measurement.
 
-Ingen Tang Nano, separat RX5808 eller TVP5150-modul ingick i detta test.
-Resultatet verifierar därför inte OpenVRX-Core eller FPGA-bildkedjan.
+No Tang Nano, separate RX5808 or TVP5150 module was part of this test. It therefore does not verify OpenVRX-Core or the FPGA video path.

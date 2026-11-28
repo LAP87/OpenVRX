@@ -12,7 +12,7 @@
   "tasks": [
     {
       "id": "R00",
-      "title": "Fryst baslinje och startgrind",
+      "title": "Freeze the baseline and establish a starting point",
       "dependencies": [],
       "owner": "Codex/root",
       "owned_files": [
@@ -22,10 +22,10 @@
       ],
       "status": "complete",
       "acceptance": [
-        "Fryst checkout är 7cc4eda och dess renhetsstatus framgår av evidence.",
-        "Core-baslinjesvitens rå utdata, returstatus, testantal och varaktighet är sparade.",
-        "Rapporterade 394 respektive README:s 396 test har jämförts med live-resultatet.",
-        "Det gemensamma flock-låset är släppt innan nästa tunga jobb startar."
+        "Record the clean state of checkout 7cc4eda.",
+        "Save raw baseline output, exit status, test count and elapsed time.",
+        "Resolve the difference between the reported 394 tests and the 396 in the README using the actual run.",
+        "Release the shared flock lock before the next heavy job."
       ],
       "evidence": [
         "evidence/baseline-core-7cc4eda.log"
@@ -36,7 +36,7 @@
     },
     {
       "id": "R01",
-      "title": "Navets dokumentationsgranskning",
+      "title": "Audit hub documentation",
       "dependencies": [],
       "owner": "Mistral Vibe CLI",
       "owned_files": [
@@ -46,22 +46,22 @@
       ],
       "status": "complete",
       "acceptance": [
-        "Faktapåståenden har jämförts med Core main 7cc4eda.",
-        "Core #17 och skillnaden mellan rapporterade och live-verifierade tester/byggen är tydligt beskrivna.",
-        "Ingen Core/Puck-kod, planfil, BOM, submodul eller Git-state har ändrats."
+        "Check claims against Core main at 7cc4eda.",
+        "Describe Core #17 and distinguish reported test/build results from independently verified runs.",
+        "Keep Core/Puck code, the plan, BOM, submodule and Git state intact during the audit."
       ],
       "evidence": [
         "VIBE_REPORT.md"
       ],
       "notes": [
-        "Utkast från användarens befintliga Vibe-session; root granskar före commit.",
-        "Extra CLI-anropets fel säger inget om sessionens autentisering. Starta eller styr inte Vibe.",
+        "Draft from the owner's existing Vibe session for review before commit.",
+        "A separate CLI failure did not establish the session's authentication state. Control of Vibe remained with the owner.",
         "Root corrected noise-metric claim, proof clock models, branch-only #18 test and moving campaign/build status. VIBE_REPORT.md retained as dated handoff."
       ]
     },
     {
       "id": "R02",
-      "title": "Strict kontrakt för fuzz-resumning",
+      "title": "Require identical inputs to resume a fuzz run",
       "dependencies": [
         "R00"
       ],
@@ -72,11 +72,11 @@
       ],
       "status": "complete",
       "acceptance": [
-        "Round-kontrakt omfattar geometry, density, fields, classes, force, Core-revision och relevanta RTL/bench/model-källhashar.",
-        "Resume med samma kontrakt hoppar över färdiga seed-nycklar och kör endast saknade.",
-        "Ändrat kontrakt eller legacy-JSONL utan manifest avvisas före simulering och före filändring.",
-        "Enhetstest: samma kontrakt återupptas; ändrat geometry/density/fields/classes/force/hash avvisas och JSONL förblir byte-identisk.",
-        "Verifiering: flock /home/owner/openvrx-review/build.lock .venv/bin/python -m pytest -q gateware/sim/test_fuzz_campaign.py"
+        "Include geometry, density, fields, classes, force flags, Core revision and relevant RTL/testbench/model hashes in the run contract.",
+        "Resume only missing seed keys when the contract matches.",
+        "Reject a changed contract or legacy JSONL without a manifest before simulation or file writes.",
+        "Test successful same-contract resume and rejection of changes to geometry, density, fields, classes, force flags or hashes. Check that the JSONL is byte-identical.",
+        "Verify with flock /home/owner/openvrx-review/build.lock .venv/bin/python -m pytest -q gateware/sim/test_fuzz_campaign.py"
       ],
       "evidence": [
         "evidence/campaign-contract-tests.log",
@@ -91,7 +91,7 @@
     },
     {
       "id": "R03",
-      "title": "Separat granskning och riktad reproduktion av nattgrenens fuzz-delta",
+      "title": "Review and replay the overnight fuzz changes",
       "dependencies": [
         "R00",
         "R02"
@@ -105,11 +105,11 @@
       ],
       "status": "complete",
       "acceptance": [
-        "Diffen main..origin/fuzz/chain-2026-10-07 har granskats commit för commit, särskilt cb2c10f och 3ad2c2b, utan branchbyte, merge eller blind cherry-pick.",
-        "Seed 48 på main bekräftar mixer-pair-join-fixen eller lämnar en konkret reproduktion.",
-        "Seed 126 klassas som fel på en visad rad, checksumskillnad på en icke-visad rad eller annat avgränsat fel.",
-        "Befintlig negativ displaykontroll fångar fortfarande en felaktig visad rad om oraklet justeras.",
-        "Rapporterade r3/d1/f1/d2-resultat tillskrivs inte main utan reproduktion."
+        "Review main..origin/fuzz/chain-2026-10-07 commit by commit, especially cb2c10f and 3ad2c2b, without switching branches or merging unreviewed changes.",
+        "Use seed 48 on main to confirm the mixer pair-join fix or provide a reproducible failure.",
+        "Classify seed 126 as an error on a displayed line, a checksum mismatch on an undisplayed line, or another specific failure.",
+        "If the oracle changes, show that its negative control still detects a wrong displayed line.",
+        "Attribute r3/d1/f1/d2 to their own revision until reproduced on main."
       ],
       "evidence": [
         "LOW_BUF_FINDING.md",
@@ -131,7 +131,7 @@
     },
     {
       "id": "R04",
-      "title": "Spegelvänd pair-join-täckning och aktuella M4/M6-byggen",
+      "title": "Cover mirrored mixer recovery and build M4/M6",
       "dependencies": [
         "R00",
         "R03"
@@ -145,11 +145,11 @@
       ],
       "status": "complete",
       "acceptance": [
-        "B saknar rader i ett utfält, A bär fältet och B återvänder som vald kanal; alla beslut och utord jämförs med modellen.",
-        "En meningsfull negativ kontroll med gamla current-channel-only-villkoret faller i det spegelvända fallet.",
-        "Riktade pair-join-test och mixerfilen passerar.",
-        "M4 och M6 har byggts från den verifierade källrevisionen, manifestet verifierar och PNR-loggarna saknar ERROR.",
-        "Kommandon körs ett i taget under flock /home/owner/openvrx-review/build.lock."
+        "Remove B lines for an output field carried by A, then restore B as selected channel. Check every decision and word against the model.",
+        "The old current-channel-only rule must fail the mirrored case.",
+        "Pass the targeted pair-join tests and mixer test file.",
+        "Build M4 and M6 from the checked revision, verify manifests and check PNR logs for ERROR.",
+        "Run commands one at a time under flock /home/owner/openvrx-review/build.lock."
       ],
       "evidence": [
         "evidence/m4_dual_mix.build.json",
@@ -163,7 +163,7 @@
     },
     {
       "id": "R05",
-      "title": "Selektiv tät fuzz på nya frön",
+      "title": "Run selected high-density fuzz cases on new seeds",
       "dependencies": [
         "R02",
         "R03",
@@ -175,20 +175,20 @@
       ],
       "status": "deferred",
       "acceptance": [
-        "Endast nya seeds 50–99 körs vid density 2.5; tidigare rapporterade fulla rundor startas inte om för totalsiffran.",
-        "Högst ett worker-jobb åt gången; rundor/checkpoints återupptas bara med identiskt kontrakt.",
-        "Varje avslutat seed har result, contract digest, geometry, density/fields, första avvikelse och tid.",
-        "Omgångens avvikelser triageras innan nästa omgång startas."
+        "Run new seeds 50–99 at density 2.5. Avoid duplicating completed rounds to inflate totals.",
+        "Run one worker job at a time. Resume only with the identical contract.",
+        "Save each result, contract digest, geometry, density/fields, first discrepancy and runtime.",
+        "Triage discrepancies before the next round."
       ],
       "evidence": [],
       "notes": [
-        "Nattgrenen fortsatte efter planutkastet. Undvik dubbletter av dess densitetsrundor."
+        "The other campaign continued after the plan was drafted. Its density rounds were excluded here."
       ],
       "blocked_reason": "Opus campaign overlap"
     },
     {
       "id": "R06",
-      "title": "Riktad PAL/LOW-simulering med full geometri",
+      "title": "Test PAL/LOW at full geometry",
       "dependencies": [
         "R02",
         "R03"
@@ -199,10 +199,10 @@
       ],
       "status": "complete",
       "acceptance": [
-        "Scenariot är fullgeometri, PAL och innehåller LOW; minst 8 fält används så att tillräckligt många hela utbilder kontrolleras.",
-        "Minst två hela utbilder har kontrollerats; bench/few_lines leder till fler fält eller klassjustering, aldrig sänkt kontrollgräns.",
-        "Evidence anger antalet kontrollerade linjer, #17-kända händelser, första avvikelse och total körtid.",
-        "Starta inte om mindre än 25 minuter före stopptid; flock-låset ska vara ledigt."
+        "Use full PAL geometry, include LOW and run at least eight fields.",
+        "Check at least two complete output frames. If bench/few_lines triggers, increase fields or adjust classes while retaining the coverage threshold.",
+        "Record lines checked, known #17 events, first discrepancy and runtime.",
+        "Start only with at least 25 minutes before the deadline and the flock lock free."
       ],
       "evidence": [
         "evidence/r06-pal-low-full.json",
@@ -217,13 +217,13 @@
     },
     {
       "id": "R07",
-      "title": "Core #17: reproduktion och diagnostik, ingen policyändring",
+      "title": "Diagnose Core #17 and #18 before changing display policy",
       "dependencies": [
         "R00",
         "R03",
         "R06"
       ],
-      "owner": "Codex/root; beteendebeslut av projektägaren",
+      "owner": "Codex/root, behaviour decisions by the project owner",
       "owned_files": [
         "OpenVRX-Core/gateware/sim/test_fb.py",
         "OpenVRX-Core/gateware/sim/test_fuzz_chain.py",
@@ -233,12 +233,12 @@
       ],
       "status": "diagnosed_requires_owner",
       "acceptance": [
-        "Det riktade xfail-scenariot återger avvikelsen med minsta användbara trigger-/ring-/linjeantalbevis eller motbevisas på rätt revision.",
-        "Xfail omfattar bara den öppna issue #17-regeln och gömmer inga andra fel.",
-        "Ingen ändring av have_video/genlock-beteende görs utan uttryckligt ägarbeslut.",
-        "Om beslut saknas vid stopptid markeras #17 som blockerad och öppen.",
-        "#18-reproduktionen har RTL/modell-agreement före avgränsat xfail för UnmarkedOutputField.",
-        "Inga ändringar av F-regel eller bredare åldersklassificering."
+        "Reproduce or disprove the targeted xfail on the specified revision with trigger, ring or line-count evidence.",
+        "Restrict the #17 expected failure to its known condition so other errors remain visible.",
+        "Changing have_video or genlock behaviour requires the project owner's decision.",
+        "Keep #17 open and blocked if the decision is outstanding at the deadline.",
+        "For #18, establish RTL/model agreement before allowing the narrow UnmarkedOutputField xfail.",
+        "Keep the F-bit rule and existing age classification."
       ],
       "evidence": [
         "evidence/baseline-core-7cc4eda.log",
@@ -254,7 +254,7 @@
     },
     {
       "id": "R08",
-      "title": "Slutgranskning och status före stopptid",
+      "title": "Final review and status at the deadline",
       "dependencies": [
         "R00",
         "R01",
@@ -283,11 +283,11 @@
       ],
       "status": "complete",
       "acceptance": [
-        "STATUS/evidence skiljer baslinje, riktade tester, kampanjresultat, M4/M6 builds, branch-only uppgifter och hårdvarupåståenden.",
-        "Varje RTL-fix har modelljämförelse, meningsfull negativ kontroll, riktat test och berörda byggen.",
-        "Öppna blockers och saknade Vibe- eller ägarbeslut är synliga.",
-        "Root har granskat diffar, arbetsträd, commits/push och eventuell Puck-submodulhantering.",
-        "Inga nya paket startas efter 2026-10-08T08:00:00+02:00."
+        "Distinguish baseline, targeted tests, campaigns, M4/M6 builds, branch-only results and hardware evidence.",
+        "Every RTL fix needs a model comparison, a meaningful negative control, a targeted test and the affected builds.",
+        "List blockers and outstanding Vibe or owner decisions.",
+        "Review diffs, worktrees, commits/pushes and any Puck submodule change.",
+        "Start no new package after 2026-10-08T08:00:00+02:00."
       ],
       "evidence": [
         "FINAL_REPORT.md",

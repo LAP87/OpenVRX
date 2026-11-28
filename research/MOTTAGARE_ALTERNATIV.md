@@ -1,37 +1,26 @@
-# Analoga mottagare med mixning — alla alternativ (2026-10-01)
+# Analog receivers with mixing: options surveyed (2026-10-01)
 
-Priser kontrollerade 2026-09-30–10-01; "mixning" = tillverkaren påstår att två antennsignaler kombineras (inte bara växlas). Prestandaomdömen är användarrapporter.
+Prices were checked 2026-09-30 to 2026-10-01. “Mixing” means the manufacturer claims the two antenna signals are combined, not merely switched. Performance comments below are user reports, not controlled measurements.
 
-## Översikt
-
-| Modul | Kombinerar? | Pris (2026-09-30–10-01) | Fristående/utveckling | Omdöme (användare) |
+| Module | Combines? | Observed price | Standalone/development notes | User reports |
 |---|---|---:|---|---|
-| **Skyzone SteadyView X (ground station)** | Ja: Mix1–3 + diversity | 193 USD | **Enklast:** egen färgskärm + ratt, 3,5 mm AV-ut, USB-C eller 2–6S | Låser stabilt (V3.3 rekommenderas); flera rapporter om rullning i multipath med äldre SteadyView |
-| Skyzone SteadyView X (Fat Shark-modul, "STVX") | Ja | 183 USD | Skärm + ratt; video ut 1,0 Vpp/75 Ω; matning 6,5–26 V | som ovan |
-| **SpeedyBee 5.8GHz Goggles Receiver** | Ja ("fusion") | 131,25 € inkl. svensk moms (combo) | OLED + 5-vägsknapp; Fat Shark-stift → kräver lödning/hylsa för fristående drift | Bra rapporter (höll bild där RapidFire rullade); verkar vara på väg ut |
-| TBS Fusion | Ja (BrainFPV-fusion) | 129,99–168,99 USD | OSD i bilden; Fat Shark-fack, 5 V; extern matningssats ingår | J. Bardwell: "Fusion and Rapidfire have equal performance" |
-| ImmersionRC RapidFire | Ja | ~187–196 USD (USA) | Fat Shark-fack; knappar på modulen | "Holy grail"; ingen firmware sedan 2020; rullar ibland vid svag signal |
-| **ClearView Goggle Receiver (Iftron)** | Ja — "not a diversity receiver"; låser och stabiliserar bilden | 219,95 USD | Kanalbyte via Fat Shark-gogglarnas knappar → besvärlig fristående | Påstår ingen rullning/tearing efter lås (5–30 s) |
-| Skyzone SteadyView V3.3 OEM | Ja | 157 USD | Styrs från Skyzone-goggles UI → nej | |
-| Foxeer Wildfire | Oklart (dual receiver) | 199 USD | 5-vägsknapp, 400 mA | |
-| Eachine Pro58 m.fl. (< 80 USD) | Nej, vanlig diversity | | | Billigt, ingen mixning |
+| **Skyzone SteadyView X ground station** | Yes: Mix1–3 plus diversity | $193 | Easiest standalone: color screen, wheel, 3.5 mm AV out, USB-C or 2–6S | Stable lock (V3.3 recommended); older SteadyView reportedly rolled in multipath |
+| Skyzone SteadyView X Fat Shark module (“STVX”) | Yes | $183 | Screen and wheel; 1.0 Vpp/75 Ω video out; 6.5–26 V | Similar reports |
+| **SpeedyBee 5.8GHz Goggles Receiver** | Yes (“fusion”) | €131.25 incl. Swedish VAT (combo) | OLED and 5-way button; Fat Shark pins, so standalone use needs wiring/socket work | Good reports, held image where RapidFire rolled; appears to be discontinued |
+| TBS Fusion | Yes (BrainFPV fusion) | $129.99–168.99 | OSD, Fat Shark bay, 5 V; external power kit included | J. Bardwell: “Fusion and Rapidfire have equal performance” |
+| ImmersionRC RapidFire | Yes | ~$187–196 (US) | Fat Shark bay; module buttons | Called “holy grail”; no firmware since 2020; sometimes rolls on weak signal |
+| **Iftron ClearView Goggle Receiver** | Yes; described as not a diversity receiver, but locks/stabilizes the image | $219.95 | Channel change via goggle buttons makes standalone use awkward | Claims no roll/tearing after 5–30 s lock |
+| Skyzone SteadyView V3.3 OEM | Yes | $157 | Controlled through Skyzone goggles UI; unsuitable standalone | — |
+| Foxeer Wildfire | Unclear (“dual receiver”) | $199 | 5-way button; 400 mA | — |
+| Eachine Pro58 and similar (<$80) | No; ordinary diversity | — | — | Low-cost, no mixing |
 
-## Goggles där analogt redan är löst (som jämförelse)
+## Existing analog goggles as references
 
-| | Pris (2026-09-30–10-01) | Det som är intressant för oss |
+| Product | Observed price | Relevance |
 |---|---:|---|
-| HDZero Goggle 2 | 699,99 USD | Inbyggd analog mottagare (en antenn delad med HDZero), deinterlacer "utan fördröjning", analog <2 ms (tillverkaren), **HDMI in <1 ms**, AV in, modulfack för analoga moduler, 1080p OLED 46°. Gör mycket av det vi vill bygga — men kostar. |
-| Fat Shark Dominator HD-serien (begagnad) | ~2 000 kr (projektägarens erbjudande, HD2 + modul) | 800×600, ca 50° diagonalt (Dominator HD enligt säljartext), **HDMI-ingång**, DVR, modulfack för alla moduler ovan. |
+| HDZero Goggle 2 | $699.99 | Built-in analog receiver (one antenna shared with HDZero), “zero latency” deinterlacer, analog under 2 ms (manufacturer claim), HDMI input under 1 ms, AV input, analog module bay, 1080p OLED, 46°. Covers much of the goal but is expensive. |
+| Used Fat Shark Dominator HD-series | ~SEK 2,000 (owner's offer for HD2 + module) | 800×600, ~50° diagonal per seller, HDMI input, DVR, module bay for the options above. |
 
-## Vad en mixande modul ger oss
+A mixing module offers (1) usable analog flying now, (2) a benchmark for the in-house mixer by recording the same flight on both, and (3) CVBS input for converter/XR and FPGA work. It is **not** needed to develop our mixer: that requires two independent receivers because a module output is already mixed. The development kit is documented in `bom/GATEWARE_DEVKIT.md`.
 
-1. **Flyga analogt med bra bild nu**, oberoende av utvecklingen.
-2. **Referens att slå:** spela in samma flygning med modulen och med vår egen mixer — utan ett facit vet vi inte om vår mixer är bra.
-3. **CVBS-källa** till konverterare/XR-kedjan och till FPGA-utvecklingen.
-
-Den behövs **inte** för att utveckla vår egen mixer: det kräver två *separata* mottagare (modulens utgång är redan mixad). Det täcks av utvecklingssatsen (`bom/GATEWARE_DEVKIT.md`).
-
-## Rekommendation "enklast för utveckling"
-
-- **Mest plug-and-play:** SteadyView X ground station (193 USD): skärm, ratt, AV-ut, USB-C-matning — rakt in i Moneagle eller konverteraren, ingen lödning.
-- **Om HD2-erbjudandet tas:** sätt en mixande modul i dess fack (SpeedyBee eller Fusion) — då har vi en komplett referensgoggle *och* en skärm med HDMI-ingång för att titta på FPGA-utgången.
+Simplest development setup: SteadyView X ground station ($193), with screen, wheel, AV output, and USB-C power, directly into Moneagle or the converter without soldering. If the HD2 offer is accepted, install a mixing module (SpeedyBee or Fusion) to get both a reference goggle and an HDMI-input display for FPGA output.

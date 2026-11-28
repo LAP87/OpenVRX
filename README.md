@@ -7,7 +7,7 @@ by line** before sending 720p DVI/HDMI to a display. The gateware is simulated
 and builds. On a Tang Nano 20K with one TVP5150 module it has shown the test
 pattern, passed the SDRAM memory test and, on 2026-10-22, put the first camera
 picture on HDMI, received by an ESP32-C5 running C5VRX
-([docs/BANK_2026-10-22.md](docs/BANK_2026-10-22.md)). **Two receivers and the
+([October 22 bench record](docs/BANK_2026-10-22.md)). **Two receivers and the
 line mixer have not run on hardware yet.** A 1080p output for XR glasses is a
 separate planned step.
 
@@ -58,26 +58,29 @@ individual modules and selected video cases; they do not validate the entire
 M4/M6 receiver. SDRAM timing and buffer ownership, genlock's minimum frame
 period and decoder recovery still need work. **On hardware so far: one
 decoder and one receiver, not two; the bench notes are in `docs/BANK_*.md`.**
-Running the bench from a computer: [docs/BENCH.md](docs/BENCH.md).
-[REVIEW.md](REVIEW.md) lists what we are least sure about. Please try to
+The [bench guide](docs/BENCH.md) explains how to run these checks from a computer.
+[Open review questions](REVIEW.md) lists what we are least sure about. Please try to
 break it.
 
-Detailed notes in `research/` and `docs/` are in Swedish for now. The work
-plan is [docs/ARBETSPLAN.md](docs/ARBETSPLAN.md), the baseline before hardware
-is the tag `v0.1-prehw` ([docs/RELEASE_v0.1-prehw.md](docs/RELEASE_v0.1-prehw.md)),
-and [research/README.md](research/README.md) says which research notes are current.
+### Where to start
 
-The [component and research register](research/komponentregister/README.md)
-tracks parts, alternatives, project references and their source evidence.
+The [documentation index](docs/README.md) groups bench records, wiring, design notes and experiments by subject.
 
-The [2026-10-06 handoff](docs/handoff/2026-10-06/README.md) records the
-takeover snapshot, development changes, acceptance logs and next work.
+| To | Read |
+|---|---|
+| Wire and run the bench | [Bench guide and commands](docs/BENCH.md) · [Measurement sheets](docs/MATPROTOKOLL.md) |
+| See the picture received on the bench | [First camera picture, October 22](docs/BANK_2026-10-22.md) · [Digital input results and pin correction, October 27–28](docs/bench/DIGITAL_B_RESULTAT_2026-10-27.md) |
+| Check an open question or decision | [Work plan](docs/ARBETSPLAN.md) · [Review findings](REVIEW.md) |
+| Compare components or displays | [Research index](research/README.md) · [Component and source register](research/komponentregister/README.md) |
+| Reproduce an earlier result | [Pre-hardware baseline](docs/RELEASE_v0.1-prehw.md) · [October 6 handoff and evidence](docs/handoff/2026-10-06/README.md) |
+
+The [November 27 snapshot](https://github.com/LAP87/OpenVRX/tree/882b0c08c16b930cd6f80d19a871a5315fac581d) preserves the original Swedish documents and their section links.
 
 ## Contributing
 
 Issues and pull requests are welcome in the board or core repository they
 concern; family-wide questions belong here. Adversarial review is especially
-welcome: see [REVIEW.md](REVIEW.md).
+welcome: see [Open review questions](REVIEW.md).
 
 ## License
 

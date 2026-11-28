@@ -1,29 +1,29 @@
-# Sparade IQ-koder genom faktisk RTL: modellen stämmer, bilden är inte godkänd
+# Saved IQ codes through actual RTL: model matches, image not accepted
 
-Uppgift84 körde tre första, separata Icarus-fall på fryst Core `031bba053943ee04ce303ae75b5e701746169c97`, träd `83734acc12ba3c4708a002fef3fd85abd9279fc5`. Samma seed2/CN12/7bit-koder och modellfacit som uppgift81–83 återanvändes. Ingen IQ/demodulator/modell kördes om och inga produktionsvärden ändrades.
+Task 84 ran three first-pass, separate Icarus cases on frozen Core `031bba053943ee04ce303ae75b5e701746169c97`, tree `83734acc12ba3c4708a002fef3fd85abd9279fc5`. Reused exact seed-2/CN12/7-bit codes and model results from tasks 81–83. No IQ/demodulator/model rerun and no production setting changes.
 
-| Fall | Faktiskt kompilerad AVG/COMB/WHITE_X8/SW | Entries | Slutna rader | Driver, s |
+| Case | Compiled AVG/COMB/WHITE_X8/SW | Entries | Closed rows | Driver seconds |
 |---|---|---:|---:|---:|
-| gated_avg8 | 8/1/20/10 | 0 | 0 | 32.276 |
-| gated_avg16 | 16/1/20/11 | 261363 | 723 | 35.455 |
-| no_v_avg16 | 16/1/20/11 | 0 | 0 | 32.090 |
+| `gated_avg8` | 8/1/20/10 | 0 | 0 | 32.276 |
+| `gated_avg16` | 16/1/20/11 | 261,363 | 723 | 35.455 |
+| `no_v_avg16` | 16/1/20/11 | 0 | 0 | 32.090 |
 
-Alla råord och markörer är byteidentiska med respektive sparat modellresultat. Sex faktiska nativeanrop, tre kompileringar och tre VVP-körningar, avslutades med rc0. Varje körning fullföljde2669333sampel; inga signaler, timeout eller omkörningar. Icarus/VVP12.0stable, 40MHz-bänk, reset4/drain8, COMB1 och WHITE_X8=20. Den oförändrade bänkens readmemh-varning om att filen är kortare än minnesarrayen bevaras; explicit sampelantal och slutmarkören avgör fullföljandet.
+All raw words and markers are byte-identical to saved model output. Six native invocations (3 compiles + 3 VVP runs) ended rc0; each consumed all 2,669,333 samples. No signal, timeout, or rerun. Icarus/VVP 12.0, 40 MHz bench, reset 4/drain 8, COMB1, WHITE_X8=20. Original `readmemh` short-file warning retained; explicit sample count and end marker determine completion.
 
-## Vad detta fastställer
+## What is established
 
-AVG8 ger inga bildord från just dessa PLL-koder. AVG16 ger723slutna strukturellt giltiga rader och360ord i en sista oavslutad rad. Oberoende avkodning av faktisk RTL-text och tidsstämplar ger samma källradstillhörighet som modellen:377av723slutna rader har fel etikett, med fördelningen −4:20, −3:70, −2:108, −1:179, 0:346.
+AVG8 emits no words from these PLL codes. AVG16 emits 723 closed, structurally valid rows plus 360 words in an incomplete row. Independent decoding of actual RTL text/timestamps gives same source-row mapping as model: 377/723 closed rows mislabeled, distribution −4:20, −3:70, −2:108, −1:179, 0:346.
 
-Nativeordens tidsstämplar ligger4eller5bänksampel efter motsvarande modellord:129760respektive130880ord. Skillnaden är redovisad, inte bortanpassad. Källtidsmappningen använder originalets H-gränser utan skattad kompensation.
+Native timestamps are 4 or 5 bench samples after corresponding model output: 129,760 and 130,880 words. Difference is reported, not fitted away. Source-time mapping uses original H bounds with no estimated compensation.
 
-Pixelmåttet återanvänds från uppgift83 först efter exakt råbyteidentitet: **0av723giltiga rader klarar ursprunglig RMSE<16**. Ingen ny pixelgräns, offset-/gainpassning eller grön bildacceptans införs. [Startupfråga Core#34](https://github.com/LAP87/OpenVRX-Core/issues/34) och det stoppade designrådet kvarstår.
+Pixel metric is reused from task 83 after exact raw-byte identity: **0/723 valid rows meet original RMSE <16**. No new pixel limits, offset/gain fitting, or green image acceptance. [Startup issue Core #34](https://github.com/LAP87/OpenVRX-Core/issues/34) and stopped design review remain open.
 
-Det tredje fallet använder den redan skapade, hashbundna V-maskade indatan från83. Faktisk AVG16-RTL ger då0ord. Detta är en verklig semantisk indatakontroll. Den bevisar inte en viss intern V-arm-/countdownorsak i RTL: inga nya sådana interna signaler loggades.
+Third case uses the already-created/hash-bound V-masked input from task 83; actual AVG16 RTL emits zero words. This is an actual semantic input control. It does not prove a particular internal RTL V-arm/countdown cause; no new internal signals were logged.
 
-## Granskning och gränser
+## Audit and limits
 
-En oberoende stdlib-läsare avkodade53-bitarsorden, markörer, compiledparams och källtider. Sex ägda rå-/parameter-/nod-/falsk bild-/bred native-/hårdvaruskador avvisades. Slutgranskningen läste samma kopior. Alla264Gitblob-/arkiv-/källbytes samt bundna runtime-, verktygs-, hjälpar-, indata- och facitbytes var oförändrade. Råinventeringen omfattar57filer/42091471byte; hash och storlek finns i [evidensen](IQ_NATIVE_FIDELITY_2026-11-07.json).
+Independent stdlib reader decoded 53-bit words, markers, compiled params, source timestamps. Six owned raw/param/node/false-image/broad-native/hardware corruptions rejected. Final read same copies. All 264 Git blob/archive/source bytes and bound runtime/tool/helper/input/oracle bytes unchanged. Raw inventory 57 files/42,091,471 bytes; hashes/sizes in [evidence](IQ_NATIVE_FIDELITY_2026-11-07.json).
 
-En inline-förberedelse skrev JSON-boolean som Pythonliteral och stannade före kontrakt/kvittoskrivning. Det efterföljande driveranropet hittade därför inget kontrakt och startade inget jobb. Diagnosen är bevarad; en separat korrigerad inline-förberedelse slutförde endast det ännu ej startade tredje fallet. Ingen kompilering eller simulering upprepades.
+An inline preparation wrote a JSON boolean as Python syntax and failed before contract/receipt creation. The following driver found no contract and started no work. Failure preserved; a separate corrected inline preparation only set up the not-yet-started third case. No compile/simulation repeated.
 
-Endast dessa tre parameterfall är native-/modelljämförda. Detta accepterar ingen användbar brusbild, full mottagarkedja, aktuell main, helsvit, FPGA-route, fysisk HDMI/SDRAM eller hårdvara. Ingen Core-commit gjordes. [Exakta hjälpare och bänk](../research/experiments/iq_native_2026-11-07/).
+Only these three parameter cases have native/model parity. This does not accept a usable noisy image, full receiver, current main, full suite, FPGA route, physical HDMI/SDRAM, or hardware. No Core commit. [Exact helpers and bench](../research/experiments/iq_native_2026-11-07/).

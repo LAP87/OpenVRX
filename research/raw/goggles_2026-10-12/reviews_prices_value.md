@@ -1,4 +1,4 @@
-# Goggles och XR glasögon för test - reviews, prices and value-for-money (as of 2026-10-12)
+# FPV goggles and XR glasses for testing: reviews and prices (October 12, 2026)
 
 > **Read first.** Research date 2026-10-12; "retrieved" means that date unless another is given. Purpose: choose 2-4 test devices for an analog 5.8 GHz FPV receiver that outputs 720p over HDMI (60 Hz, 59.94 Hz with slightly varying frame length, 50 Hz).
 > **Tags on findings:** [measured] = someone ran a timing/capture test; [opinion] = subjective; [vendor spec/claim]; [forum report] = unverified user post; [search excerpt] = only seen through a search-tool excerpt (page body not retrievable here, lower confidence).

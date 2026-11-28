@@ -1,40 +1,46 @@
-# Orange Pi 5 + RTL8852BE som mätprobe för 5,8 GHz
+# Orange Pi 5 and RTL8852BE measurement probe
 
-Verktygen från uppgift 70 ([resultatet](../../docs/bench/OPI5_RTL8852BE_RESULTAT_2026-10-27.md)). Ett Wi-Fi-kort i monitorläge ger 64 KiB råa I/Q-sampel per fångst ur drivrutinens logikanalysator (LA); skripten tar fångsterna över SSH och tolkar dem på datorn: spektrum, bärare, FM-demodulering och radtakt. Det är en **probe**, inte en mottagare: 410 µs per fångst, som tätast var 0,4 s (fas D). Mätt på hårdvara 2026-10-27; proven som verifierade varje steg står i resultatdokumentet och i bänkloggen den dagen.
+The probe captures short 5.8 GHz I/Q traces for spectrum, carrier, FM and line-timing measurements. At 20 MS/s the driver captures 410 µs at a time. The fastest measured interval was 0.40–0.62 s across 20 captures. This October 27, 2026 bench result sets the limit on observing brief dropouts. [Measurements and controls](../../docs/bench/OPI5_RTL8852BE_RESULTAT_2026-10-27.md)
 
-## Vad som krävs på Pi:n
+## Bench setup
 
-- Orange Pi 5 med Armbian (kärna 6.1.115-vendor-rk35xx provad), kärnheaders, `make`, `git`, `flex`, `bison`, `libssl-dev`, `python3`, `iw`. SSH med nyckel som `root`; aliaset `opi5` i `~/.ssh/config` (hostnamnet ändras när DHCP-adressen byts: `find.sh`).
-- RTL8852BE på PCIe (M.2 A/E→M-adapter), antenn på väg B. Kärnans `rtw89` laddas vid start och lastas ur av `swap.sh unload`.
-- Vendordrivrutinen `lwfinger/rtw8852be` vid `52f1fa3aa5171301c8b009756a1cf7a53a9d91d0`, klonad till `/root/openvrx-rtl8852be/src/rtw8852be` (GPL, utanför våra repon), byggd med tre ändringar i dess `Makefile`: `CONFIG_PROC_DEBUG = y`, `EXTRA_CFLAGS += -DDBG_LA_MODE`, `CONFIG_WIFI_MONITOR = y`. Laddas med `insmod 8852be.ko rtw_la_mode_en=1`.
-- **Modulen lastas aldrig ur.** `rmmod` hängde kärnan 2026-10-26 (RCU-stall, strömbrytning). Byte av bygge görs med `swap.sh reboot` och en laddning per start. Om Pi:n hänger och ett tangentbord sitter i: Alt+SysRq+B bevarar kraschloggen i ramoops; en strömbrytning raderar den.
+- Tested on Orange Pi 5 with Armbian kernel `6.1.115-vendor-rk35xx`. Install matching kernel headers, `make`, `git`, `flex`, `bison`, `libssl-dev`, `python3` and `iw`. The scripts expect SSH key access as root and use the host alias `opi5`.
+- Use an RTL8852BE on PCIe with an M.2 A/E-to-M adapter and an antenna on path B. The stock `rtw89` driver loads at boot.
+- The bench used `lwfinger/rtw8852be` revision `52f1fa3aa5171301c8b009756a1cf7a53a9d91d0` at `/root/openvrx-rtl8852be/src/rtw8852be` on the Pi. Enable `CONFIG_PROC_DEBUG = y`, `EXTRA_CFLAGS += -DDBG_LA_MODE` and `CONFIG_WIFI_MONITOR = y` in its Makefile. The load command is `insmod 8852be.ko rtw_la_mode_en=1`.
+- Load the vendor module once per boot. Unloading it hung the kernel in an RCU stall on October 26. Use `swap.sh reboot` before changing the vendor build. On the test rig, keyboard Alt+SysRq+B preserved the crash log in ramoops. Removing power erased it.
 
-## Arbetsgång
+## Capture one trace
+
+Run from the hub checkout on the host. Set the log directory to an existing or writable location. Replace the timestamp below with the name returned by the capture.
 
 ```bash
-export OPI5_HOST=opi5 OPI5_LOGD=/path/to/bench-logs/opi5      # var fångsterna hamnar på datorn
-tools/opi5/find.sh 192.168.1          # efter omstart: vilken adress svarar "orangepi5"
-tools/opi5/swap.sh prep               # läge, och dmesg -w till fil på Pi:n (krävs för fångsterna)
-tools/opi5/swap.sh unload             # rtw89 ur
-tools/opi5/swap.sh load               # vendormodulen in, en gång per start
-tools/opi5/swap.sh monitor            # monitorläge, upp, 5 805 MHz, läs tillbaka kanalen
-tools/opi5/cal.sh 2 5805              # en fångst på kanal 161 med 20 MHz sampling, hämtad till OPI5_LOGD
-python3 tools/opi5/la_fm.py OPI5_LOGD/la-ch5805-<tid>.txt OPI5_LOGD/la-ch5805-<tid> 20e6 auto auto 5805
+export OPI5_HOST=opi5 OPI5_LOGD=/path/to/bench-logs/opi5
+tools/opi5/find.sh 192.168.1       # Locate the test Pi after DHCP changes.
+tools/opi5/swap.sh prep            # Start the kernel log capture on the Pi.
+tools/opi5/swap.sh unload          # Remove the stock rtw89 driver.
+tools/opi5/swap.sh load            # Load the vendor module once.
+tools/opi5/swap.sh monitor         # Set 5805 MHz and read the channel back.
+tools/opi5/cal.sh 2 5805           # Capture path data at 20 MS/s on channel 161.
+python3 tools/opi5/la_fm.py "$OPI5_LOGD/la-ch5805-<time>.txt" "$OPI5_LOGD/la-ch5805-<time>" 20e6 auto auto 5805
 ```
 
-`la_fm.py` skriver `<prefix>_fm.png`: spektrum med bäraren markerad, demodulerad momentanfrekvens över hela fångsten och de första 70 µs (en NTSC-rad är 63,6 µs). Sista argumentet är kanalmitten i MHz; då dras mottagarens kända smala toppar bort innan demoduleringen (listan `KNOWN_TONES_MHZ` i skriptet, uppmätt på ägarens kort). `la_lines.py` mäter synkbredd, radavstånd och burstfrekvens i sampel, oberoende av antagen samplingsklocka. `la_decode.py` visar ordstrukturen och skriver tid- och spektrumbilder. `la_join.py` kontrollerar att ringbuffertens skarv är hel.
+`la_fm.py` plots the spectrum, FM instantaneous frequency, and the first 70 µs (an NTSC line lasts about 63.6 µs). Giving the channel centre in MHz lets it subtract narrow spurs previously measured on this board. `la_lines.py` measures sync width, line spacing and burst period in samples. `la_decode.py` examines the words and plots the trace. `la_join.py` checks the ring-buffer seam.
 
-Fler kommandon: `la.sh chan 5745 80 5775` (40- och 80 MHz-block; deras nollpunkt är inte utredd, använd 20 MHz-kanaler för frekvenser), `la.sh sweep` (effekt per block 5 490 till 5 835 MHz), `cadence.sh 20 2 cca 404` (kadensmätning med MAC-trigg på CCA), `la.sh dbg 2002` (en fångst med en annan debugport).
+## Logic analyzer and measurement limits
 
-## Fångsten
+Each capture holds 8,192 64-bit words. Bits 47–0 hold four signed 12-bit fields. Fields 0/1 are path A I/Q and 2/3 are path B I/Q. Bits 63–48 carry debug-port bits 31–16 and read zero with port `0x10205`. Clock index 0 gives 80 MS/s and 102 µs. Index 2 gives 20 MS/s and 410 µs, about 6.4 NTSC lines. Decimation has no anti-aliasing filter. Keep the measured signal inside the selected bandwidth. Index 1 produced inconsistent timing.
 
-- Kommandon till `/proc/net/rtl8852be/<iface>/odm/phl_cmd`: `bb lamode reset`, `buf 0` (64 KiB = 8 192 ord, det enda på 8852B cut B eller senare), `cmn <trigtid µs> 0 <dbgport hex> 0 <klockindex>`, sedan antingen `tmac 1 0` (MAC-timeout 1 s, ingen trigg) eller `tmac 0 0` plus `mac 0 1 0 0` (trigg på CCA; trigtiden 404 µs fyller bufferten efter triggen), `trig`, vid timeout `get <finish_ofst> <round_up>` från pollraden med `rpt=((0x3))`, och `print 0` som skriver 8 192 rader `[BB]<16 hex>` till dmesg. `set 1 1` är inte fejktrigg utan "not stop trig".
-- Ordet: bit 47 till 0 är fyra 12-bitars signerade fält, (f0, f1) = I/Q väg A och (f2, f3) = I/Q väg B; bit 63 till 48 är debugportens bitar 31 till 16 (noll med 0x10205).
-- Klockindex: 0 = 80 MHz (102 µs per fångst), 2 = 20 MHz (410 µs, 6,4 NTSC-rader). Lägre index decimerar utan filter, så signalen ska ligga inom kanalen (±10 MHz från LO på en 20 MHz-kanal). Index 1 gav motsägande tider och används inte.
-- Radion ger 5 500 till 5 825 MHz i 20 MHz-steg (kanal 100 till 165); 5 725 avvisas tyst. Läs alltid tillbaka `cur_ch` i `rf_info`.
-- Mottagarens egna toppar utan sändare: 5 796,1, 5 800, 5 801,5, 5 805 (DC), 5 811,2 och 5 830,5/5 831,5 MHz.
-- Kadens (fas D): timeout-metoden 1,4 till 1,5 s mellan fångster; CCA-triggen 0,40 till 0,62 s över 20 fångster i följd, golv cirka 0,2 s i drivrutinen. Inga luckor under 0,4 s går att få med den här vägen.
+The tested driver accepted 5500 through 5825 MHz on its 20 MHz channel grid (channels 100–165) and silently rejected 5725 MHz. Read back `cur_ch` in `rf_info`. With the transmitter off, the board showed spurs at 5796.1, 5800, 5801.5, 5805 (DC), 5811.2 and 5830.5/5831.5 MHz. For absolute frequency use the tested 20 MHz mode. The origin of 40 and 80 MHz captures was unresolved.
 
-## `sd/`
+`cal.sh` drives `/proc/net/rtl8852be/<iface>/odm/phl_cmd`. The sequence is `bb lamode reset`, `buf 0` (the 64 KiB choice on 8852B cut B or later), `cmn <trigger_us> 0 <debug_port_hex> 0 <clock_index>`, then `trig`. For a one-second MAC timeout select `tmac 1 0`. For CCA select `tmac 0 0` and `mac 0 1 0 0`, with a 404 µs post-trigger interval. On timeout, take `finish_ofst` and `round_up` from the poll reporting `rpt=((0x3))`, issue `get <finish_ofst> <round_up>`, then `print 0`. The kernel log contains 8,192 lines of `[BB]<16 hex>`. The driver's `set 1 1` means “not stop trig”.
 
-Två Windows-skript från förberedelsen: `sd_image.py` läser ett SD-kort rått och skrivskyddat från `\\.\PhysicalDriveN` in i en gles avbild i WSL (med 4 KiB-återförsök och nollor för dåliga sektorer, loggade), `sd_patch.py` skriver tillbaka bara utpekade 4 MiB-block efter att ha kontrollerat att kortet fortfarande har originalinnehållet, och läser tillbaka. Båda kördes upphöjt med `py -3` 2026-10-26 (kopia 0 läsfel, 7 block skrivna och verifierade) när `wsl --mount` inte tog den flyttbara läsaren.
+| Command | What it measures |
+|---|---|
+| `la.sh sweep` | Power by block from 5490 to 5835 MHz |
+| `la.sh chan 5745 80 5775` | Wideband capture, subject to the frequency-origin limitation above |
+| `cadence.sh 20 2 cca 404` | CCA-triggered cadence. Timeout mode measured 1.4–1.5 s between captures |
+| `la.sh dbg 2002` | One capture on a different debug port |
+
+## SD card recovery tools
+
+The Windows `sd/` utilities were used when WSL could not mount the card reader. `sd_image.py` opens the selected physical drive read-only, retries failed reads in 4 KiB blocks and logs zero-filled sectors. `sd_patch.py` checks the target against the original image, writes only selected 4 MiB blocks, and reads them back. On October 26 the image had zero read errors and seven written blocks verified. These scripts require an elevated Windows Python process.

@@ -1,22 +1,22 @@
-# Råd 2026-10-21: efter de första dagarna på kortet
+# Council, 2026-10-21: after the first days on the board
 
-Två granskare (Opus 5.5) med varsin brief, sammanställt av Fable som ordförande. Rapporterna: [LOGIKGRANSKNING.md](LOGIKGRANSKNING.md) (15 fynd i kedjan, kodläsning plus ett Icarus-prov) och [MOTTAGARE_ALTERNATIV.md](MOTTAGARE_ALTERNATIV.md) (mottagarvägar nu och för produkten; daterade priser i `research/MOTTAGARE_ALTERNATIV_2026-10-21.md`). Rådet beslutar inget; det föreslår, ägaren väljer.
+Two reviewers (Opus 5.5), each with a separate brief, synthesized by Fable as chair. Their reports are [logic review](LOGIKGRANSKNING.md) (15 findings in the video/control chain, code review plus one Icarus run) and [receiver alternatives](MOTTAGARE_ALTERNATIV.md) (receiver paths now and for the product; dated prices in `research/MOTTAGARE_ALTERNATIV_2026-10-21.md`). The council advises; the owner decides.
 
-## Vad kortet har lärt oss hittills
+## What the board had shown
 
-M0-bild, M2a godkänd (läspunkt 5 ren med marginal när I/O-cellregistren är av), S1/S2, UART-vägen, och en TVP-modul som ger klocka, I2C (adress 5D) och NTSC-timing. Två klasser av fel som simuleringen inte fångade: en räknare som slår runt efter 778 bildrutor (ingen simulering körde så länge) och register med CE/SET/RESET i I/O-cellerna som inte beter sig med vår verktygskedja. Ingen videosignal har nått dekodern än.
+M0 test picture; M2a accepted (read point 5 clean with margin when I/O-cell registers are disabled); S1/S2; UART path; and a TVP module producing clock, I2C at address 5D and free-running NTSC timing ([bench report](../../BANK_2026-10-21.md)). Two fault classes escaped simulation: a counter wraps after 778 frames (no simulation ran that long), and I/O-cell registers with CE/SET/RESET misbehave with this toolchain. No video signal had reached the decoder yet.
 
-## Rådets slutsatser
+## Recommendations
 
-1. **Första bilden tas i LOW**, inte BUF. Logikgranskningens F1: SDRAM-läsningens fönster följer bygget så länge DQ-registret har klockenable och ingen I/O-timing är begränsad; M2a:s godkända läspunkt gäller alltså M2a-bygget, inte M4/M6. LOW rör inte SDRAM:en. M4 saknar byggval för LOW; det är en rad i `build.sh` (uppgift 53). M6 har `LAT LOW` i menyn.
-2. **Gör M2a:s resultat giltigt för alla toppar** (uppgift 49): DQ-infångning som ren vippa varje klocka, kvalificering i nästa steg, bygg med enbart `--vopt ireg_in_iob` och `iob_regs.py --strict` som grind; samma för dekodrarnas YOUT-ingångar (F5). Det är beslut 2:s syfte utan verktygskedjans fälla. Verifieras med M2a-svepet på kortet igen och ett SDRAM-självtest i `fb_backend` som varje bygge visar.
-3. **Adressen 5D kan vara FPGA:ns verk** (F3): utan RESETB-tråd tar dekodern adressen medan FPGA:n ännu konfigureras. Mät YOUT7 på modulen med Tang-kortet strömlöst, koppla RESETB-tråden, och låt `tvp_ctrl` prova båda adresserna själv (uppgift 50) innan M4 körs med två moduler.
-4. **Okänd dekoderstatus får inte räknas som lås** (F4): med dagens regel kan en frilöpande dekoder vinna radvalet med en platt bild i just det ögonblick diversity ska hjälpa. Åtgärden är liten (uppgift 51) men ska mätas först: M6:s mätarsida med en öppen videoingång säger hur platt frilöpningen är.
-5. **Mottagardelen:** XIAO/C5VRX är dagens snabbaste väg till bild och samtidigt planens C5VRX-jämförelse; kör den med webbterminalen öppen (livstecknet är en `STATUS`-rad varannan sekund; lysdioden säger inget) och låt första kalibreringen gå klart med sändaren av. Beställ RX5808 från ett andra håll parallellt (uppgift 32): de är referensen och produktens rev A-mottagare. Kontrollera om RC832HD från blad 15 har kommit: AV-ut ger en ström direkt. Premiummoduler lämnar en redan mixad ström och duger bara som referens. AD9361-vägen väntar.
-6. **Mindre fynd** (F2, F6–F15) samlas i uppgift 52; bänkkriteriet för M4 med en modul ändras i bänkplanen nu: "bild på HDMI och lysdiod 1", inte "lysdiod 0 till 1 Hz".
+1. **Get the first picture through LOW, not BUF.** Logic-review F1: SDRAM read timing depends on the build while the DQ register has clock enable and no I/O timing constraints; M2a's accepted read point applies only to its build, not M4/M6. LOW avoids SDRAM. M4 lacks a LOW build option; add one to `build.sh` (task 53). M6 already exposes `LAT LOW` in its menu.
+2. **Make M2a evidence apply across tops** (task 49): capture DQ in a plain flip-flop every clock and qualify in the next stage; build with only `--vopt ireg_in_iob`, gated by `iob_regs.py --strict`. Apply the same principle to decoder YOUT inputs (F5). Retain the intent of decision 2 without the toolchain hazard. Recheck the M2a sweep on hardware and show an SDRAM self-test in `fb_backend` for every build.
+3. **Address 5D may come from the FPGA pull-up** (F3): without a RESETB wire, the decoder may latch its address while the FPGA configures. With Tang unpowered, measure module YOUT7, connect RESETB, and have `tvp_ctrl` try both addresses itself (task 50) before running M4 with two modules.
+4. **Unknown decoder status must not count as locked** (F4): under the current rule, a free-running decoder can win line selection with a flat picture just when diversity should help. The change is small (task 51), but measure first: M6's meter page with an open video input can quantify how flat free-run is.
+5. **Receiver path:** XIAO/C5VRX is the quickest way to a picture and provides the planned C5VRX comparison. Run with its web terminal open (heartbeat is a `STATUS` row every two seconds; LED is not informative) and let first calibration finish with the transmitter off. Order RX5808 from a second source in parallel (task 32): it is the reference and rev A product receiver. Check whether the RC832HD from board note 15 arrived; its AV output gives one stream directly. Premium modules output an already-mixed stream and serve only as references. Defer the AD9361 path.
+6. **Collect smaller findings** F2 and F6–F15 under task 52. Update the M4 one-decoder bench criterion now to “picture on HDMI and LED 1,” not “LED 0 to 1 Hz.”
 
-## Frågor till ägaren
+## Owner decisions / open questions
 
-- I/O-cellregistren: ägaren tar ingen ställning (2026-10-21); de förblir av tills uppgift 49 är gjord.
-- Moneagle får öppnas för en CVBS-tapp som reserv (ägaren 2026-10-21).
-- Vem tar uppgift 49–52: nattpasset för Opus finns i [NATTPASS_2026-10-21.md](../../NATTPASS_2026-10-21.md); Fable tar 53 och bänken.
+- The owner took no position on I/O-cell registers on 2026-10-21; leave them disabled until task 49 is done.
+- The Moneagle may be opened for a backup CVBS tap (owner, 2026-10-21).
+- Who takes tasks 49–52: the Opus overnight run is in [October 21 overnight plan](../../NATTPASS_2026-10-21.md); Fable takes task 53 and the bench work.

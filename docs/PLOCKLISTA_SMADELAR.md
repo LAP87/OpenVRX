@@ -1,77 +1,75 @@
-# Plocklista för smådelar till bänken, och hur man känner igen dem
+# Bench small-parts picking list and identification
 
-Det som behövs utöver modulerna i `MATERIAL_UPPSTART.md` när M3–M6 kopplas på kopplingsdäck och sladdar: motstånd, kondensatorer, spolar, tråd. Allt är vanliga lagervaror som brukar finnas i en komponentlåda på en arbetsplats. Antalen är för två dekodrar och två mottagare; ta några extra av varje. Inga butiker eller priser. Mät alltid lånade delar med multimetern innan de kopplas in (avsnitt 3).
+Parts needed beyond modules in [Bring-up materials](MATERIAL_UPPSTART.md) for M3–M6 on a breadboard. Quantities cover two decoders/receivers; pick a few extra. No vendors/prices. Measure borrowed parts before use.
 
-## 1. Plocklista
+## 1. Parts list
 
-| Del | Värde | Antal | Vad den gör | Steg | Källa |
-|---|---|---:|---|---|---|
-| Motstånd, I2C-pull-up | 4,7 kΩ (2,2–4,7 kΩ går) | 3 (+2 extra) | SCL, SDA_A och SDA_B till 3,3 V, om modulerna inte har egna (titta efter två små motstånd intill SCL/SDA på TVP-modulen; mät mellan SCL och 3,3 V utan ström: cirka 4,7 kΩ betyder att de finns) | M3 | BRINGUP 1 "Gemensamt" |
-| Motstånd, serieterminering på dekoderdata | 33 Ω (22–47 Ω går) | 18 (9 per dekoder: D0–D7 och SCLK) | På kopplingsdäck med 10–20 cm sladd ringer 27 MHz-signalerna; ett motstånd vid TVP-modulens stift tar ned det. Rev A-kortet har dem fast (R9–R16, R19). Går att hoppa över för ett första prov, men sätt dem om proben visar `tog`-värden som hoppar eller bild med fel pixlar | M3 | Rev A-schemat; TI SLEA081 |
-| Motstånd, knapp-pull-up | 10 kΩ | 2 (+2) | Egna OK/NEXT-knappar mot jord behöver pull-up till 3,3 V, om inte FPGA:ns interna pull-up slås på i stiftfilen (då 0 st) | M6 | Core `gateware/boards/` (PULL_MODE) |
-| Motstånd, RSSI-pull-down | 100 kΩ | 2 | Om RSSI ska mätas med multimeter på bänken innan rev A finns: 0 V utan mottagare | M4 (frivilligt) | Puck README "RSSI" |
-| Kondensator, keramisk | 100 nF | 10 | Avkoppling vid varje moduls matningsstift (TVP ×2, RX5808 ×2, OLED, DC-DC-utgångar) | M3 | Allmän praxis; rev A-schemat |
-| Kondensator, elektrolyt eller tantal | 10 µF, minst 10 V | 4 | Intill varje mottagare och dekoder på 5 V respektive 3,3 V, för att sladdarnas induktans inte ska ge spänningsdippar när RX5808 växlar kanal | M3 | Rev A-schemat (C17/C32 är 10 µF) |
-| Kondensator, elektrolyt | 100–220 µF, minst 10 V | 2 | LC-filter efter DC-DC-modulen till mottagarna | M4 (när snö och brus mäts) | `MATERIAL_UPPSTART.md` "Finns hemma" |
-| Spole eller ferritpärla | 10–22 µH, minst 1 A (eller ferritpärla 600 Ω vid 100 MHz om bara HF ska bort) | 2 | Samma LC-filter: spole i serie från DC-DC-modulen, 100 µF och 100 nF efter spolen, en filter per mottagare | M4 | RF-underlaget (linjär eller filtrerad 5 V per mottagare) |
-| Kopplingstråd hona–hona och hona–hane, 10–20 cm | — | 40 | 9 dataledare + jord per dekoder, SCL, SDA ×2, RESETB, 3 SPI-ledare till RX5808, matning. Korta sladdar: 27 MHz tål inte 30 cm | M3 | BRINGUP 1 (tabellerna för J5 och J6) |
-| Stiftlist 2,54 mm, hane, rak | 2 × 20 (+ några bitar) | 2 | Till Tang Nano 20K:s J5/J6 om de inte är lödda; bitar för modulerna | M0 | — |
-| Krympslang eller eltejp | — | — | Pigtailarnas lödställe på RX5808 och resettråden | M3 | `MATERIAL_UPPSTART.md` "Finns hemma" |
-| Tenn, flussmedel, pincett, lupp | — | — | Resettråd på TVP-modulen (stift 8 är 0,8 mm delning), SPI-moden på RX5808 | M3 | BRINGUP 0 "Reset" |
+| Part | Value | Qty | Use / stage |
+|---|---|---:|---|
+| I²C pull-ups | 4.7 kΩ (2.2–4.7 kΩ works) | 3 + 2 spare | SCL, SDA_A, SDA_B to 3.3 V if modules lack pull-ups; inspect/measure. M3. |
+| Decoder data series resistors | 33 Ω (22–47 Ω works) | 18 | Nine per decoder: D0–D7 + SCLK. Breadboard wires 10–20 cm can ring at 27 MHz; place at TVP module. Optional for first test; add if `tog` jumps or pixels corrupt. Rev A has R9–R16/R19. M3. |
+| Button pull-ups | 10 kΩ | 2 + 2 spare | OK/NEXT buttons to 3.3 V unless FPGA pin file enables internal pull-up. M6. |
+| RSSI pull-downs | 100 kΩ | 2 | Optional bench multimeter check before rev A; holds 0 V without receiver. M4. |
+| Ceramic decoupling | 100 nF | 10 | Near module supplies: two TVP, two RX5808, OLED, DC/DC outputs. M3. |
+| Electrolytic/tantalum | 10 µF, ≥10 V | 4 | Near each receiver and decoder on 5 V/3.3 V rails; reduces cable-induced dips during RX5808 channel changes. M3. |
+| Electrolytic | 100–220 µF, ≥10 V | 2 | DC/DC output LC filter. Needed when measuring snow/noise (M4). |
+| Inductor or ferrite bead | 10–22 µH, ≥1 A; or bead 600 Ω @ 100 MHz | 2 | Series element for each receiver supply filter; place 100 µF and 100 nF after it. M4. |
+| Jumper wires, female-female/female-male, 10–20 cm | — | 40 | Data, grounds, I²C, RESETB, RX5808 SPI, power. Keep short; 27 MHz does not tolerate 30 cm well. M3. |
+| Straight 2.54 mm male header | 2×20 plus spare pieces | 2 | Tang J5/J6 if not fitted, and module connections. M0. |
+| Heat-shrink/electrical tape | — | — | RX5808 pigtail joints and reset wire. M3. |
+| Solder, flux, tweezers, magnifier | — | — | TVP reset wire (0.8 mm pitch) and RX5808 SPI mode modification. M3. |
 
-**Prioritet, om lådan är tunn (2026-10-16).** Motstånden brukar finnas; kondensatorer och spolar kan saknas, och det stoppar inte starten:
-1. *Måste för M3:* bara 4,7 kΩ-pull-upparna, och bara om modulerna saknar egna. Allt annat kan vänta.
-2. *Bör för M3/M4:* 33 Ω-serietermineringen om proben eller bilden visar störningar, och 10 µF intill varje mottagare om kanalbyte ger en dipp (syns som omstart av dekodern, `ri` stiger i proben). TVP-modulerna, RX5808 och OLED:en har egen avkoppling på kortet, och DC-DC-modulerna har utgångskondensatorer; 100 nF extra är en förbättring, inte ett krav.
-3. *Först när snö och brus mäts (M4/M6):* LC-filtret efter DC-DC-modulen. Tills dess: mata mottagarna från ett USB-batteri eller labbaggregat, så finns inget switchbrus att filtrera.
-Kondensatorer utan komponentlåda: en gammal nätdel, ett trasigt moderkort eller en LED-drivare ger 100 nF keramiska och 10–220 µF elektrolyter (kontrollera spänningsmärkningen, minst 10 V, och att de inte är bulliga på toppen). Spolen i filtret kan ersättas med en ferritpärla eller tio varv tråd på en ferritring ur samma skrot; funktionen är att dämpa switchfrekvensen, 50–500 kHz, och det tål stor spridning.
+**Priority if parts are scarce (2026-10-16):**
 
-Inte med på listan, med skäl: 75 Ω-terminering på video (TVP-modulen har sitt eget ingångsnät), motstånd i serie med RX5808:s SPI-ledare (FPGA:n och modulen är båda 3,3 V), pull-down på RESETB (borttagen i rev A, se Puck #1), ESD-dioder (bara på kortet).
+1. Required for M3: only 4.7 kΩ pull-ups, and only if the modules do not already have them.
+2. Useful for M3/M4: 33 Ω data resistors if probe/image shows ringing; 10 µF near each receiver if channel switching causes a supply dip (decoder restarts and `ri` rises). Modules and DC/DC converters already have some decoupling; extra 100 nF is an improvement, not a requirement.
+3. Needed only for M4/M6 noise measurements: supply LC filters. Until then power receivers from USB battery or bench supply to avoid switcher noise.
 
-## 2. Känna igen motstånd
+Salvaged capacitors may come from a power supply, motherboard, or LED driver. Check voltage marking (≥10 V) and reject bulged electrolytics. Replace an inductor with a ferrite bead or about ten turns on a ferrite core if needed; filter suppresses 50–500 kHz switching noise and tolerates wide variation.
 
-**Fyra ringar** (vanligast i komponentlådor, tolerans 5 %): första två ringarna är siffror, tredje är antalet nollor, fjärde (guld) är toleransen. Läs med guldringen till höger.
+Not listed: 75 Ω video termination (TVP module has its input network); series RX5808 SPI resistors (both sides are 3.3 V); RESETB pull-down (removed in rev A, Puck #1); ESD diodes (board only).
 
-| Färg | Siffra | Som tredje ring: multiplikator |
-|---|---:|---|
-| svart | 0 | ×1 |
-| brun | 1 | ×10 |
-| röd | 2 | ×100 |
-| orange | 3 | ×1 000 |
-| gul | 4 | ×10 000 |
-| grön | 5 | ×100 000 |
-| blå | 6 | ×1 000 000 |
-| violett | 7 | ×10 000 000 |
-| grå | 8 | — |
-| vit | 9 | — |
-| guld | — | ×0,1 (tolerans 5 % som sista ring) |
-| silver | — | ×0,01 (tolerans 10 % som sista ring) |
+## 2. Identify resistors
 
-**Fem ringar** (tolerans 1 %, ofta blå kropp): tre siffror, sedan multiplikator, sedan tolerans (brun = 1 %). Läs med toleransringen (ofta lite bredare, eller med större avstånd) till höger.
+**Four bands** (usually 5%): first two digits, third multiplier, fourth tolerance (gold). Read with gold on the right.
 
-Värdena på plocklistan:
+| Color | Digit | Multiplier |
+|---|---:|---:|
+| Black | 0 | ×1 |
+| Brown | 1 | ×10 |
+| Red | 2 | ×100 |
+| Orange | 3 | ×1,000 |
+| Yellow | 4 | ×10,000 |
+| Green | 5 | ×100,000 |
+| Blue | 6 | ×1,000,000 |
+| Violet | 7 | ×10,000,000 |
+| Gray | 8 | — |
+| White | 9 | — |
+| Gold | — | ×0.1; 5% tolerance when last |
+| Silver | — | ×0.01; 10% tolerance when last |
 
-| Värde | Fyra ringar | Fem ringar |
+**Five bands** (often blue body, 1%): three digits, multiplier, tolerance (brown = 1%). Put the tolerance band (often wider or spaced) on the right.
+
+| Value | Four-band colors | Five-band colors |
 |---|---|---|
-| 33 Ω | orange, orange, svart, guld | orange, orange, svart, guld, brun |
-| 1 kΩ | brun, svart, röd, guld | brun, svart, svart, brun, brun |
-| 4,7 kΩ | gul, violett, röd, guld | gul, violett, svart, brun, brun |
-| 10 kΩ | brun, svart, orange, guld | brun, svart, svart, röd, brun |
-| 100 kΩ | brun, svart, gul, guld | brun, svart, svart, orange, brun |
+| 33 Ω | orange, orange, black, gold | orange, orange, black, gold, brown |
+| 1 kΩ | brown, black, red, gold | brown, black, black, brown, brown |
+| 4.7 kΩ | yellow, violet, red, gold | yellow, violet, black, brown, brown |
+| 10 kΩ | brown, black, orange, gold | brown, black, black, red, brown |
+| 100 kΩ | brown, black, yellow, gold | brown, black, black, orange, brown |
 
-Lätt att blanda ihop: brun och röd, orange och gul, violett och blå, särskilt på små eller gamla motstånd. Mät.
+Brown/red, orange/yellow, violet/blue can be hard to distinguish; measure the part. SMD codes: three digits = two digits plus zeros (`330`=33 Ω, `472`=4.7 kΩ, `103`=10 kΩ, `104`=100 kΩ); four digits = three digits plus zeros (`4701`=4.7 kΩ, `1002`=10 kΩ). `R` marks the decimal point (`4R7`=4.7 Ω); `0R`/`000` is a jumper. Small SMD parts may have no marking and must be measured.
 
-**SMD-motstånd** har siffror i stället: tre siffror är två siffror plus antalet nollor (`330` = 33 Ω, `472` = 4,7 kΩ, `103` = 10 kΩ, `104` = 100 kΩ), fyra siffror är tre siffror plus nollor (`4701` = 4,7 kΩ, `1002` = 10 kΩ). `R` är kommatecken (`4R7` = 4,7 Ω, `0R` eller `000` = 0 Ω bygel). Små storlekar (0402) saknar text; de går bara att mäta.
+## 3. Identify capacitors and inductors
 
-## 3. Känna igen kondensatorer och spolar
+- Ceramic/SMD capacitor codes are in pF: two digits plus zeros (`104`=100 nF, `106`=10 µF, `102`=1 nF, `221`=220 pF). Trailing letters may be tolerance (K=10%, J=5%, M=20%). Most SMD capacitors have no code.
+- Electrolytics show value and voltage (e.g. `10µF 25V`). For polarized cans, short lead and stripe indicate negative. Tantalum stripe/plus indicates positive—the opposite marking convention from electrolytic stripe.
+- Inductors can use three-digit µH codes (`100`=10 µH, `220`=22 µH). Unmarked green parts or coil-marked parts may be inductors. A meter shows near 0 Ω for an inductor and ferrite bead; inductance/current ratings need package information.
+- Ferrite beads are often unmarked small cylinders or SMD blocks; a meter also reads near 0 Ω.
 
-- **Keramiska skivor och SMD-kondensatorer med text:** tre siffror i pikofarad, två siffror plus antalet nollor: `104` = 100 000 pF = 100 nF, `106` = 10 µF, `102` = 1 nF, `221` = 220 pF. Bokstav efter är toleransen (K = 10 %, J = 5 %, M = 20 %). De flesta SMD-kondensatorer saknar text helt.
-- **Elektrolyter:** värdet och spänningen står i klartext (`10µF 25V`). Polariserade: minusbenet är kortare och markerat med en ljus rand på burken; fel vänd kan den gå sönder. Tantal: markeringen (streck eller plus) är pluspolen, tvärtom mot elektrolyter.
-- **Spolar:** tre siffror i mikrohenry på samma sätt som motstånd (`100` = 10 µH, `220` = 22 µH). Omärkta smådelar som ser ut som motstånd men är gröna eller har en spole-symbol är ofta spolar; mät: en spole har nära 0 Ω, en ferritpärla också. Mät inte en spole mot en ferrit med multimetern, de ser lika ut; det är bara strömtåligheten och induktansen som skiljer, och det står på påsen eller inte alls.
-- **Ferritpärlor** (för matningsfilter) är omärkta små cylindrar eller SMD-block; 0 Ω för multimetern.
+## 4. Measure before wiring
 
-## 4. Mät innan du kopplar
-
-- Motstånd: multimetern på Ω, delen lös (inte i en krets). Avvikelse under 5 % från färgkoden är normalt.
-- Kondensator: en multimeter med kapacitansläge visar värdet; utan det går det bara att se att den inte är kortsluten (Ω-läge: stiger mot oändligt). Elektrolyter som legat länge kan ha tappat kapacitet.
-- Spole eller pärla: nära 0 Ω. Går den inte att skilja från en tråd är det en.
-- Lånade motstånd av okänd effekt: alla värden här är under 10 mW, så 1/8 W eller 1/4 W räcker; storleken spelar ingen roll.
+- Resistor: measure loose in Ω mode; within 5% of the band code is normal.
+- Capacitor: use capacitance mode if available. Otherwise, check it is not shorted; resistance should rise toward open circuit. Old electrolytics may have lost capacitance.
+- Inductor/bead: near 0 Ω. If indistinguishable from wire, check packaging/markings.
+- Unknown-rated borrowed resistors: all listed values dissipate under 10 mW; 1/8 W or 1/4 W is sufficient.

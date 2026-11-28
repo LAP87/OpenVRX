@@ -1,98 +1,80 @@
-# Extern HDMI-skalare eller Tang Primer 25K?
+# External HDMI scaler or Tang Primer 25K? (review, 2026-10-25)
 
-Granskning 2026-10-25. Inga nya kort eller skalare är köpta eller provade. **En extern skalare behöver inte lägga till en hel bildruta. Primer-modulen ger å andra sidan inte automatiskt en snabb 1080p-mottagare.** Skalalgoritmen, buffringsregeln och skärmens egen behandling bestämmer resultatet.
+No new boards or scalers have been bought or tested. An external scaler does **not** necessarily add a full frame. Conversely, a Primer module does not automatically provide a low-latency 1080p receiver. Scaling algorithm, buffering policy, and display processing determine latency. Monday's C5 experiment uses the existing Nano 20K and ordinary HDMI display; see [bench plan and wiring](../docs/bench/MANDAG_2026-10-26.md).
 
-Måndagens C5-prov görs på befintlig Nano 20K och vanlig HDMI-skärm. Se [körschemat och kopplingen](../docs/bench/MANDAG_2026-10-26.md).
+## Four functions often conflated
 
-## 1. Fyra saker som ofta blandas ihop
-
-| Del | Gör | Behöver bildminne? |
+| Block | Function | Needs frame memory? |
 |---|---|---|
-| Kontakt-/DVI-modul | Ansluter FPGA:ns TMDS-signaler till kabeln | Inte ett extra bildminne för skalning. Ingen sådan skalare anges för Sipeeds PMOD_DVI. |
-| HDMI-sändare, exempel ADV7513 / LT8618 | Kodar och serialiserar redan färdig video till TMDS | Är inte i sig en 720p→1080p-skalare. FPGA:n måste leverera rätt bild och timing. |
-| Skalare | Beräknar nya pixelpositioner, exempelvis 1280×720→1920×1080 | Kan arbeta med några rader om in-/utmatning följer varandra, eller använda hela bilder. |
-| Bildtaktsomvandlare / frame synchronizer | Gör fri 60 Hz ut från annan eller varierande ingångstakt | Kräver buffring och ibland upprepade/tappade bilder; latensen beror på läge och implementation. |
+| DVI/connector module | Connects FPGA TMDS signals to cable | No additional scaling buffer; Sipeed PMOD_DVI is not specified as a scaler. |
+| HDMI transmitter (e.g. ADV7513/LT8618) | Encodes/serializes finished video as TMDS | Not itself a 720p→1080p scaler. FPGA must provide correct image/timing. |
+| Scaler | Computes new pixel positions (e.g. 1280×720→1920×1080) | Can stream with a few lines if input/output timing tracks, or buffer full frames. |
+| Frame-rate converter/frame synchronizer | Produces free-running 60 Hz from another/variable input rate | Requires buffering; may repeat/drop frames. Latency depends on implementation/mode. |
 
-720p60→1080p60 är skala 1,5 i båda riktningar, inte en ren heltalsdubbling. Linjeföljande skalning är möjlig, men en produkt som kallas linjedubblare är inte därför lämplig för just detta formatpar.
+720p60→1080p60 is 1.5× each dimension, not integer doubling. Line-streaming is possible, but a product called a line doubler is not automatically suitable for this format pair.
 
-## 2. Vad latenssiffrorna faktiskt säger
+## What the latency evidence says
 
-Vid 60 Hz är en bildperiod 16,67 ms. Vid 59,94 Hz är den 16,68 ms. Detta är omräkning, inte en mätning av vår kedja.
+At 60 Hz, one frame is 16.67 ms; at 59.94 Hz, 16.68 ms. These are conversions, not measurements of our chain.
 
-| Väg / läge | Underbyggd uppgift | Vad den inte bevisar |
+| Route/mode | Supported statement | Does not prove |
 |---|---|---|
-| Nano direkt till en skärm som tar 720p | Ingen extern skalarbox i kedjan | Skärmen kan själv skala och buffra. Vår mottagares totallatens är fortfarande separat. |
-| Extern strömmande skalare, exempel Marseille mClassic | Tillverkarens egen kampanj uppger cirka **0,2 ms genomsnittlig bearbetningslatens** | Inte en oberoende mätning av vår firmware, LOW, färgomfång eller XR-kedja. Produkten väljer även format efter mottagaren; 1080p60 måste verifieras. |
-| OSSC Pro, scaler med frame lock | Projektets manual anger cirka **1 bildruta**, alltså ungefär **16,7 ms vid 60 Hz** | Inte ett generellt värde för alla skalare eller alla lägen. |
-| OSSC Pro, scaler utan frame lock | Manualen anger **1–2 bildrutor**, alltså ungefär **16,7–33,3 ms vid 60 Hz** | Inte en mätning av en billig HDMI-box. |
-| OSSC Pro, line multiplier | Manualen anger max 2 rader i Pure LM och max 60 i Adaptive LM | Man måste först kontrollera stöd för exakt 720p→1080p och vald timing. Siffrorna får inte flyttas till scaler-läget. |
-| Ospecificerad HDMI 720p→1080p-box | **Okänt** tills modell, manual och mätning finns | Namnet ”upscaler”, ”4K” eller ”zero lag” räcker inte för ett latensvärde. |
-| Primer 25K + PMOD_DVI + egen 1080p-pipeline | Kontaktmodulen tillför inget extra bildbuffringssteg för skalning | Ingen färdig OpenVRX-port eller uppmätt totallatens finns. BUF, deinterlace och skalning kan fortfarande lägga till väntan. |
+| Nano direct to a display accepting 720p | No external scaler box | Display may scale/buffer; receiver's total latency is separate. |
+| Streaming external scaler, e.g. Marseille mClassic | Manufacturer campaign claims about **0.2 ms average processing latency** | Not independent measurement of our firmware/LOW/color range/XR chain. It selects output based on sink; confirm 1080p60. |
+| OSSC Pro, frame lock | Project manual: about **1 frame (~16.7 ms at 60 Hz)** | Not a general scaler value or all modes. |
+| OSSC Pro, no frame lock | Manual: **1–2 frames (~16.7–33.3 ms at 60 Hz)** | Not a cheap HDMI box measurement. |
+| OSSC Pro line multiplier | Manual: up to 2 lines in Pure LM, 60 in Adaptive LM | First verify exact 720p→1080p/timing support. Do not transfer these to scaler mode. |
+| Unspecified HDMI 720p→1080p box | Unknown until model/manual/measurement | “Upscaler”, “4K”, or “zero lag” label is not latency evidence. |
+| Primer 25K + PMOD_DVI + own 1080p pipeline | Connector module adds no scaling frame by itself | No finished OpenVRX port or total-latency measurement; BUF, deinterlace, and scaling can still add delay. |
 
-Källor: [Marseilles egen mClassic-kampanj](https://www.indiegogo.com/en/projects/marseilleinc/mclassic-the-first-plug-play-graphics-processor), [OSSC Pro-projektets manual, lägestabell](https://junkerhq.net/xrgb/index.php?title=OSSC_Pro#Basic_setup_.26_usage), [Sipeed PMOD_DVI](https://wiki.sipeed.com/hardware/en/tang/tang-PMOD/FPGA_PMOD#pmod_dvi). Uppgifterna lästes 25 oktober; inga tillverkarvärden märks som vår mätning.
+Sources: [Marseille mClassic campaign](https://www.indiegogo.com/en/projects/marseilleinc/mclassic-the-first-plug-play-graphics-processor), [OSSC Pro manual](https://junkerhq.net/xrgb/index.php?title=OSSC_Pro#Basic_setup_.26_usage), [Sipeed PMOD_DVI](https://wiki.sipeed.com/hardware/en/tang/tang-PMOD/FPGA_PMOD#pmod_dvi). Read 2026-10-25; manufacturer numbers are not project measurements.
 
-**Praktisk slutsats:** mot en skalare som faktiskt behöver en bildruta kan en strömmande Primer-lösning spara ett sådant steg, runt 16,7 ms vid 60 Hz. Mot en väl fungerande strömmande skalare kan vinsten i själva skalsteget ligga under en millisekund. Skillnaden går inte att fastställa från FPGA-kortets namn eller från en Amazon-bild.
+Practical implication: versus a scaler that needs a frame, a streaming Primer solution could save ~16.7 ms at 60 Hz. Versus a good streaming scaler, the scaling-stage gain may be under 1 ms. Neither FPGA model name nor a product image establishes this. The earlier `UTGANG_1080P_2026-10.md` treated an extra full frame in an external scaler as nearly certain; that is one possible architecture, not a general requirement. A streaming unit might also preserve much of LOW's benefit if it accepts the timing.
 
-Den tidigare noten [UTGANG_1080P_2026-10.md](UTGANG_1080P_2026-10.md) antog nästan säkert en extra helbildsbuffert i en extern skalare. Det är en möjlig arkitektur, **inte ett generellt krav**. Det är inte heller bevisat att extern skalning alltid tar bort hela nyttan med LOW. En strömmande enhet kan behålla mycket av vinsten om den accepterar ingångstimingen.
+## What a Primer 25K kit needs
 
-## 3. Vad Primer 25K-paketet behöver innehålla
+Sipeed's docs describe a System-on-Module plus Dock. Dock has three PMODs and a 40-pin expansion connector, but no fixed HDMI connector. Display output uses **PMOD_DVI**. FPGA code defines the format; “DVI” in the module name neither limits output to 720p nor adds scaling.
 
-Din iakttagelse stämmer med Sipeeds dokumentation: kortfamiljen består av en **SoM och en Dock**. Dock har tre PMOD och en 40-polig expansionskontakt, men ingen fast HDMI-kontakt. Displayen ansluts med **PMOD_DVI**. Videoformatet skapas av FPGA-koden; ”DVI” i modulnamnet begränsar inte i sig bilden till 720p eller ger en egen skalningsfunktion.
+For a complete OpenVRX trial: (1) Tang Primer 25K SoM with GW5A-LV25MG121; (2) Primer 25K Dock with programmer/connectors; (3) Sipeed PMOD_DVI with its differential pairs and constraints; (4) Tang-compatible 40-pin SDRAM module if retaining BUF/field store; Sipeed documents 32 MB ×2, 16-bit, 143 MHz, optional. A random MiSTer module does not share the pinout; (5) HDMI and USB data cables. Verify whether exact kit includes items 3–4. See [board overview](https://en.wiki.sipeed.com/hardware/en/tang/tang-primer-25k/primer-25k.html) and [memory module docs](https://wiki.sipeed.com/hardware/en/tang/tang-PMOD/FPGA_PMOD#tang_sdram). This is a function checklist, not purchase decision or validation of an Amazon bundle.
 
-För ett fullständigt OpenVRX-försök behövs:
+### Logic and memory
 
-1. **Tang Primer 25K SoM** med GW5A-LV25MG121.
-2. **Primer 25K Dock**, med programmerare och rätt kontaktuttag.
-3. **Sipeed PMOD_DVI**, för ett PMOD-uttag med rätt differentialpar och rätt constraints.
-4. **Tang-kompatibel 40P SDRAM-modul** om vi ska behålla BUF/fältlagringen. Sipeed dokumenterar 32 MB ×2, 16-bit, 143 MHz. Minnet är ett tillval. En godtycklig MiSTer-modul är inte samma stiftplan.
-5. HDMI-kabel och USB-datakabel; exakt paket måste ange om modul 3–4 ingår.
+Sipeed specifies **23,040 LUT4 and 1,008 kbit BSRAM**, not literally 25,000 LUT. Compared with Nano's 20,736 LUT4, logic grows only ~11%; this is not an order-of-magnitude larger FPGA for two full IQ demodulators. One 720×240 NTSC field in 16-bit YCbCr 4:2:2 is 345,600 bytes. Primer BSRAM is ~126 KiB before other buffers, not even enough for that field. Four such fields need ~1.32 MiB; PAL 720×288 needs ~1.58 MiB for four. External memory is required for current BUF contract. **DDR3 is not mandatory:** Sipeed's optional memory is SDR-SDRAM, with a different controller/width from Nano's in-package memory.
 
-Detta är en funktionslista, inte ett beställningsbeslut eller en verifiering av ett visst Amazon-paket. Tillverkarens [kortöversikt](https://en.wiki.sipeed.com/hardware/en/tang/tang-primer-25k/primer-25k.html) och [minnesmodulbeskrivning](https://wiki.sipeed.com/hardware/en/tang/tang-PMOD/FPGA_PMOD#tang_sdram) är underlag. Länk till den exakta annonsen behövs för att avgöra vad säljaren faktiskt levererar.
+### 1080p is plausible, not yet our hardware result
 
-### Resurser och minne
+Gowin [DS1103, table 3-31 for 25K](https://cdn.gowinsemi.com.cn/DS1103E.pdf) rates OSER10 to 2,000 Mbit/s. 1080p60 needs 148.5 MHz pixel clock, 1,485 Mbit/s per TMDS data pair, and 742.5 MHz DDR serializer clock. The rated ceiling fits, but does not prove timing closure, PMOD signal integrity, or XR compatibility with our board/toolchain. Sipeed's [HDMI example](https://github.com/sipeed/TangPrimer-25K-example/tree/main/hdmi/svo) shows PLL/TMDS/PMOD connections. A source mode table listing 1920×1080 is not hardware evidence for OpenVRX 1080p60. Review example code license before any reuse; nothing copied here.
 
-Primer har enligt Sipeed **23 040 LUT4 och 1 008 kbit BSRAM**, inte bokstavligen 25 000 LUT. Jämfört med Nanos 20 736 LUT4 är logikökningen cirka **11 %**. Det är ingen storleksordnings större FPGA för två fulla IQ-demodulatorer.
+### Pin budget may be tighter than LUTs
 
-Ett enda NTSC-fält 720×240 i 16-bit YCbCr 4:2:2 kräver 345 600 byte. Primers BSRAM är cirka 126 KiB före övriga buffertar och räcker inte ens till det fältet. Fyra sådana fält kräver cirka 1,32 MiB; PAL 720×288 ger cirka 1,58 MiB för fyra. Därför behövs externt minne för dagens BUF-kontrakt. **DDR3 är inte obligatoriskt**: Sipeeds tillval är SDR-SDRAM, med en annan styrning och bredd än Nanos kapselminne.
+Three ordinary PMODs expose 24 signal pins; DVI uses eight pins for four differential pairs, leaving 16. Two 6-bit C5 buses plus clocks need 14, a rough first budget only: two suitable clock inputs, control, UART/UI, and shared functions remain unresolved. The 40-pin connector is occupied by SDRAM. Two raw 14-bit IQ buses plus clocks need 30 signals, which do not fit the 16 PMOD pins; that path may need a different carrier, serial transport, or narrower bus. **Do not buy a Primer kit assuming all future buses fit.**
 
-### 1080p: rimligt mål, ännu inte vårt hårdvaruresultat
+## Development choices after the digital test
 
-Gowins [DS1103, tabell 3-31 för 25K](https://cdn.gowinsemi.com.cn/DS1103E.pdf) anger OSER10 upp till 2 000 Mbit/s. 1080p60 kräver 148,5 MHz pixelklocka och 1 485 Mbit/s per TMDS-datapar, med 742,5 MHz DDR-serialiserarklocka. Kretsens specificerade tak passar därför uppgiften. Det bevisar inte timing closure, PMOD-signalintegritet eller XR-kompatibilitet på vårt kort och med vår verktygskedja.
-
-Sipeeds [HDMI-exempel](https://github.com/sipeed/TangPrimer-25K-example/tree/main/hdmi/svo) visar hur PLL, TMDS och PMOD ansluts. En modes-tabell med 1920×1080 i källan är inte ett hårdvarukvitto för fungerande OpenVRX i 1080p60. Exempelkod granskas för licens innan eventuell återanvändning; inget är kopierat hit.
-
-### Stiftbudgeten kan bli viktigare än LUT-antalet
-
-Tre vanliga PMOD ger sammanlagt 24 signalstift; DVI använder åtta för fyra differentialpar. Då återstår 16 PMOD-signaler. Två C5 med sex bitar plus klocka behöver 14. Det är en första grov budget, inte en färdig pinplan: två lämpliga klockingångar, kontrollsignaler, UART/UI och eventuella delade funktioner måste också få plats. 40P-kontakten är samtidigt upptagen av minnesmodulen.
-
-Två råa 14-bitars IQ-bussar med var sin klocka behöver 30 signaler. Det ryms inte i de 16 återstående PMOD-signalerna. Ett sådant spår kan behöva annan carrier, seriell transport eller annan databredd. **Köp inte Primer-kit under antagandet att ”alla fler framtidsbussar ryms”.**
-
-## 4. Två parallella utvecklingsval, efter digitalprovet
-
-| Val | Fördel | Arbete / beslut före köp |
+| Option | Benefit | Work/decision required |
 |---|---|---|
-| Behåll Nano, använd en verifierad extern HDMI-skalare när 1080p krävs | Befintlig mottagarpipeline och SDRAM kan behållas | Exakt HDMI-in-modell, formatpar, uppmätt extra latens, 50/60 Hz, LOW-kompatibilitet och matning. En AV→HDMI-box är fel produktklass. |
-| Port till Primer för direkt 1080p | Ingen extern scalerbox behövs; utgångsbuffer och skalning kan styras i samma FPGA | M0 i riktig 1080p60 först, sedan SDRAM-port, 148,5 MHz-pipeline eller två pixlar/klocka, radbuffertmarginaler, mottagarbuss och nya constraints. |
-| Nano + parallell HDMI-sändare | Behåller FPGA-familjen men flyttar serialisering till separat krets | Kräver fortfarande att FPGA:n skapar 1080p-video; fler stift och snabb parallellbuss. **Ingen fristående uppskalning köps med sändarkretsen.** |
+| Keep Nano; use verified external scaler for 1080p | Retains receiver pipeline and SDRAM | Exact HDMI-input scaler, supported format pair, measured added latency, 50/60 Hz, LOW compatibility, power. AV-to-HDMI box is wrong product class. |
+| Port to Primer for native 1080p | No external scaler; control output buffer/scaling in same FPGA | M0 at real 1080p60; port SDRAM; 148.5 MHz path or two pixels/clock; line-buffer margins; receiver bus and constraints. |
+| Nano + parallel HDMI transmitter | Keep FPGA family, move serialization to IC | Still requires FPGA to generate 1080p video; more pins and fast parallel bus. **Transmitter does not provide standalone upscaling.** |
 
-Min rekommendation: genomför måndagsprovet på Nano. För ett portabelt slutbygge med egen 1080p-utgång är Primer intressant, men köp ett komplett och kontrollerat kit som utvecklingsplattform. För ett snabbt XR-prov kan en skalare med belagd låg latens innebära mindre arbete. Vi har ännu inget mätunderlag som motiverar att byta FPGA bara för att spara en antagen bildruta.
+Recommendation: do Monday's Nano test. Primer is interesting for portable final hardware with native 1080p; buy only a complete checked kit for development. A proven low-latency scaler could be less work for a quick XR trial. No measurement justifies switching FPGA merely to avoid an assumed extra frame.
 
-## 5. Så mäter vi den tillkommande fördröjningen
+## Measuring incremental delay
 
-Definiera kedjorna före mätning:
+Define chains first:
 
 ```text
-A: kamera → RF → samma C5 → samma Nano/BUF → skärm
-B: kamera → RF → samma C5 → samma Nano/BUF → skalare → samma skärm
-C: kamera → RF → samma C5 → Primer/motsvarande läge → samma skärm
+A: camera → RF → same C5 → same Nano/BUF → display
+B: camera → RF → same C5 → same Nano/BUF → scaler → same display
+C: camera → RF → same C5 → Primer/equivalent mode → same display
 ```
 
-För A/B ska allt före HDMI vara oförändrat. För C måste deinterlace, bildtakt, crop och BUF/LOW-kontrakt beskrivas; annars mäts ett annat bildsystem.
+Keep everything before HDMI identical in A/B. For C, specify deinterlace, frame rate, crop, BUF/LOW contract; otherwise it is a different imaging system.
 
-- Filma en slumpmässigt blinkande LED och dess bild på skärmen samtidigt. Samma vertikala position på skärmen vid alla avläsningar. Slumpade övergångar fördelar käll-/skärmfasen bättre än en enda periodisk blinkning.
-- Spara minst 100 övergångar per fall, både tändning och släckning, samt råfil och analysval. Rapportera min, median, p95 och max. Mät kamerans verkliga bildfrekvens.
-- 240 fps ger 4,17 ms mellan kamerabilderna; det räcker för att se ett helt bildsteg men inte för att bevisa 0,2 eller 0,5 ms. För submillisekundfrågan behövs fotodioder och ett känt tidsreferens-/videotestupplägg, eller en lämplig HDMI-latenstestare.
-- **Skärmen byter troligen ingångsläge mellan A (720p) och B (1080p).** Då innehåller B−A även skillnaden i skärmens behandling. Kalla detta ”kedjans extra latens”. Isolera skalaren först efter en separat kalibrering av skärmens båda lägen eller direkt videosignalmätning. Grabberns preview och USB-tidsstämplar duger inte som facit för flyglatens.
-- Testa först stabil BUF/NTSC. Därefter, som egna fall: LOW, PAL/50 Hz, frånkoppling/återlåsning och HDMI→USB-C-adapter. Rapportera tid till bild efter bortfall separat från latensen när bild redan är låst.
+- Film a randomly blinking LED and its displayed image simultaneously, at the same vertical display position. Random transitions distribute source/display phase better than a periodic blink.
+- Save at least 100 transitions per case, both on/off, plus raw video and analysis settings. Report min/median/p95/max and actual camera frame rate.
+- 240 fps gives 4.17 ms between camera frames, enough to see a full-frame difference but not prove 0.2 or 0.5 ms. Sub-ms comparison needs photodiodes and a known timing reference/video test setup, or suitable HDMI latency tester.
+- Display likely changes input mode between A (720p) and B (1080p), so B−A includes display-processing difference. Call it “chain incremental latency.” Isolate scaler only after calibrating both display modes or directly measure video signals. Capture preview/USB timestamps are not flight-latency ground truth.
+- Start with stable BUF/NTSC, then separate cases for LOW, PAL/50 Hz, unplug/relock, and HDMI-to-USB-C adapter. Report reacquisition time separately from latency when locked.
 
-Godkännandegränser bestäms som produktkrav, inte som påstådda mätningar: för flygvägen är ett rimligt första mål högst 2 ms extra från skalsteget; 16–33 ms extra är en annan produktavvägning. XR-brygga och glasögon tillkommer även med Primer. En HDMI-kontakt på Primer är inte en USB-C DP Alt Mode-sändare.
+Set acceptance as product requirements, not asserted measurements: a reasonable first flight-path target is ≤2 ms added by scaling; 16–33 ms is a different product trade-off. XR bridge/glasses add latency even with Primer. Primer's HDMI connector is not USB-C DisplayPort Alt Mode.

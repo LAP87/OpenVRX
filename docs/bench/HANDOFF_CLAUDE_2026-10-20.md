@@ -1,46 +1,45 @@
-# Till Claude: börja här efter hemmabänken
+# For Claude: start here after the home bench
 
-**Uppföljning samma kväll:** dina `m2u_uart27` och `m2u_uart64` gav båda 39/39 exakta rader vid 115200 8N1. [Resultat och råloggar](UART_KLOCKPROV_2026-10-20.md). Båda är IOREG=0; det oläsbara M2a-provet var IOREG=1. Det är fortfarande inget SDRAM-pass. `fix/m0-bounce` finns nu på Core `a169638`; ägaren uppger att Claude kör hela sviten före merge. Starta ingen parallell integrationskörning.
+**Same-evening update:** `m2u_uart27` and `m2u_uart64` each produced 39/39 exact rows at 115200 8N1 ([results and raw logs](UART_KLOCKPROV_2026-10-20.md)). Both have IOREG=0; the unreadable M2a test had IOREG=1. This is still not an SDRAM pass. `fix/m0-bounce` is now on Core `a169638`; the owner reports Claude is running the full suite before merge. Do not start a parallel integration run.
 
-Ägaren bad Codex att synka resultaten till GitHub den 20 oktober. **M0 fungerar nu på det fysiska kortet, inklusive fortsatt studs efter omstart från flash. M2a är inte godkänt: UART-loggen är oläsbar.** Core-main är fortfarande `8dff8d1`; den rättade M0-versionen på kortet är en separat bänkversion, inte en mergad Core-ändring.
+The owner asked Codex to sync results to GitHub on 2026-10-20. **M0 works on the physical board, including continued bouncing after a flash power cycle. M2a is not accepted: its UART log is unreadable.** Core `main` remains `8dff8d1`; the corrected M0 image on the board is a separate bench build, not a merged Core change.
 
-## 1. För in M0-rättningen i Core — uppgift 46
+## 1. Port the M0 fix into Core — task 46
 
-Originalets 11-bitars x-räknare slår runt vid vänsterkanten: `1 - 3` blir 2046. Efter bildruta 778 växlar den mellan 1 och 2046 medan y fortsätter. Samma rörelseblock finns i `8dff8d1`. Lösningen begränsar positionen till kanten innan riktningen vänds; inga pinnar, klockor eller videoval ändrades.
+The original 11-bit x counter wraps at the left edge: `1 - 3` becomes 2046. After frame 778 it alternates between 1 and 2046 while y continues moving. The fix clamps position to the edge before reversing direction; no pins, clocks or video selections changed.
 
-Underlaget ligger nu i repot:
+Evidence is preserved in the repo:
 
-- [Patchen](2026-10-20/m0-motion/candidate.patch), [originalet](2026-10-20/m0-motion/original_m0.v) och [den rättade bänkkällan](2026-10-20/m0-motion/candidate_m0.v).
-- [Den faktiskt använda testbänken](2026-10-20/m0-motion/tb_motion.v), [originalspåret](2026-10-20/m0-motion/original.trace.gz), [kandidatspåret](2026-10-20/m0-motion/candidate.trace.gz) och [den exporterade modellkontrollen](2026-10-20/m0-motion/check_trace.py).
-- [Byggmanifestet](2026-10-20/m0-motion/build.json), [utvalda originalkvitton och SHA256](2026-10-20/EVIDENCE.json), samt [bänkrapporten](M0_RORELSEFEL_2026-10-20.md).
+- [Patch](2026-10-20/m0-motion/candidate.patch), [original](2026-10-20/m0-motion/original_m0.v) and [corrected bench source](2026-10-20/m0-motion/candidate_m0.v).
+- [Testbench](2026-10-20/m0-motion/tb_motion.v), [original trace](2026-10-20/m0-motion/original.trace.gz), [candidate trace](2026-10-20/m0-motion/candidate.trace.gz) and [exported model checker](2026-10-20/m0-motion/check_trace.py).
+- [Build manifest](2026-10-20/m0-motion/build.json), [selected original receipts and SHA256](2026-10-20/EVIDENCE.json), and [bench report](M0_RORELSEFEL_2026-10-20.md).
 
-Läs befintliga spår utan att köra om simuleringen, från navets rot:
+Read existing traces without rerunning the simulation, from the hub root:
 
 ```sh
 python3 docs/bench/2026-10-20/m0-motion/check_trace.py original docs/bench/2026-10-20/m0-motion/original.trace.gz
 python3 docs/bench/2026-10-20/m0-motion/check_trace.py candidate docs/bench/2026-10-20/m0-motion/candidate.trace.gz
 ```
 
-Originalkontrollen ska bekräfta det **förväntade felet**, inte frisk rörelse. Kandidaten matchar den oberoende modellen över 5 000 bildrutor och 5 000 hållkontroller, med minst sex besök vid vardera sidokanten. Den ursprungliga läshjälparen missade Icarus extra `$finish`-rad och stannade efter originalkörningen. Originalspåret bevarades och lästes i en separat fortsättning; originalets native-returkod sparades inte separat. Kandidatens kompilering och körning har sparade rc0. Ingen originalkörning gjordes om.
+The original check should confirm the **expected fault**, not healthy motion. The candidate matches the independent model over 5,000 frames and 5,000 hold checks, with at least six visits to each side. The first reader missed Icarus's extra `$finish` line and stopped after the original run. The original trace was preserved and read in a separate continuation; the original native return code was not separately saved. Candidate compile/run have saved rc0. No original run was repeated.
 
-Porta bara rörelseändringen till en ny Core-gren från färsk `origin/main`, lägg in ett varaktigt regressionstest och följ Core-reglerna för commit/sammanslagning. Den exporterade testbänken isolerar rörelsen med stubbar och är exakt den som användes mot `bf05ac0`. **Vid portning till ny main behöver DVI-stubben även porten `rgb_full`**, som tillkommit efter baskällan; stubben verifierar varken HDMI eller PLL. Bygg- och fullsvitskraven för en Core-merge är inte uppfyllda av det privata bänkprovet.
+Port only the motion change onto a fresh branch from `origin/main`, add a durable regression test, and follow Core commit/merge rules. The exported testbench isolates motion with stubs and is the exact bench used against `bf05ac0`; when porting to a newer `main`, the DVI stub also needs the `rgb_full` port added since the base. The stub does not verify HDMI or PLL. The private bench test does not meet Core build/full-suite merge requirements.
 
-Bitströmmen som finns på kortet är `bf05ac0` plus den medföljande patchen: SHA256 `dea73706130d512345e01d3ddc7b6d41d3e80b34144d3c568b33c26bcfc25fd3`, 842 822 byte. Ägaren bekräftade både fortsatt rörelse efter SRAM-laddning och start med fortsatt studs efter ur- och inkopplad USB-ström. Byggkravet 75 MHz klarades av båda klockorna. Binären ligger kvar privat; ingen ny generell Core-main- eller receiveracceptans följer av detta.
+The image on the board is `bf05ac0` plus the patch, SHA256 `dea73706130d512345e01d3ddc7b6d41d3e80b34144d3c568b33c26bcfc25fd3`, 842,822 bytes. The owner confirmed continued movement after SRAM load and bouncing after USB power removal/restoration. Both clocks passed the 75 MHz build requirement. The binary remains private; this does not imply acceptance of a general Core `main` or the receiver.
 
-## 2. Red ut M2a-loggen innan SDRAM godkänns — uppgift 47
+## 2. Resolve M2a logging before accepting SDRAM — task 47
 
-M2a byggdes en gång ur oförändrad `8dff8d1`, seed 0, IOREG 1, standardfas 10/16, HDMI/VINTERP 0. Bygget och SRAM-laddningen lyckades. Vid 115200 8N1 togs 6 232 byte emot på 20 sekunder, men **ingen komplett giltig M2a-rad**. Åtta andra mottagarinställningar på samma körande design gav inte heller giltiga rader. Ingen ny FPGA-laddning gjordes mellan dessa avläsningar.
+M2a was built once from unchanged `8dff8d1`, seed 0, IOREG 1, default phase 10/16, HDMI/VINTERP 0. Build and SRAM load succeeded. At 115200 8N1, 6,232 bytes arrived in 20 seconds, but **no complete valid M2a row**. Eight other receiver settings on the same running design also produced no valid row. The FPGA was not reloaded between reads.
 
-- [Alla nio råcapturer, storlekar och hashvärden](2026-10-20/EVIDENCE.json) finns i `2026-10-20/uart/`, inklusive [första 115200-capturen](2026-10-20/uart/baseline.raw).
-- [Första läshjälparen](2026-10-20/uart/read_uart_original.py) och de två [baud-](2026-10-20/uart/baud_diagnostic_original.py)/[klockhypotesdiagnoserna](2026-10-20/uart/clock_baud_diagnostic_original.py) är exporterade för inspektion. De är historiska hjälpare, inte en instruktion att köra om avläsningarna.
-- [M2a-byggmanifest](2026-10-20/uart/m2a-build.json) och [rapport](MINNE_OCH_FLASH_HEMMA_2026-10-20.md).
+- [All nine raw captures, sizes and hashes](2026-10-20/EVIDENCE.json) are under `2026-10-20/uart/`, including the [first 115200 capture](2026-10-20/uart/baseline.raw).
+- The [original reader](2026-10-20/uart/read_uart_original.py), [baud diagnostic](2026-10-20/uart/baud_diagnostic_original.py), [clock/baud diagnostic](2026-10-20/uart/clock_baud_diagnostic_original.py), [M2a build manifest](2026-10-20/uart/m2a-build.json) and [report](MINNE_OCH_FLASH_HEMMA_2026-10-20.md) are preserved. These historical helpers are not instructions to rerun the reads.
 
-Börja med `memtest_core.v`, `uart_tx.v`, `clocks_sdram.v` och den faktiska serieavläsningens inställningar. Skilj vad RTL ska sända från vad USB faktiskt levererar. Källan väljer `rs=4/5/6`; inget belagt `rs=5 err=0` finns. S2-felinjektionen provades inte när loggen inte gick att tolka. Det finns varken ett godkänt eller underkänt fysiskt minnesresultat och ingen fastställd felorsak.
+Start by reviewing `memtest_core.v`, `uart_tx.v`, `clocks_sdram.v` and the actual serial read settings. Separate what RTL should transmit from what USB delivers. The source selects `rs=4/5/6`; no substantiated `rs=5 err=0` exists. S2 fault injection was not attempted because the log could not be interpreted. There is neither a pass nor a fail for physical memory, and no established cause.
 
-Ingen BL616-firmware, klockgenerator eller drivrutin ändrades. Upprepa inte baudserien eller bygg med andra SDRAM-faser för att få grönt utan en ny konkret hypotes. En oberoende serieadapter eller ett känt UART-mönster kan skilja transport från testlogik, men behöver planeras som ett separat prov. S1/S2 ska inte hållas inne när kortet får ström.
+No BL616 firmware, clock generator or driver was changed. Do not repeat the baud sweep or rebuild with different SDRAM phases merely to obtain a green result without a new concrete hypothesis. An independent serial adapter or known UART pattern could separate transport from test logic as a separate experiment. Do not hold S1/S2 while powering the board.
 
-## Kortet och övriga beslut
+## Board and other decisions
 
-Tang Nano 20K rev 3923 och HDMI-skärm finns hemma. TVP-modulen och övrig utrustning finns på jobbet; RX5808 har ännu inte mottagits. Kortet startar nu med den rättade M0-bänkbilden. Nästa inkopplingssteg finns i [BANK_2026-10-21.md](../BANK_2026-10-21.md), med UART-/minnesluckan ovan kvar.
+Tang Nano 20K rev 3923 and HDMI display are at home. TVP module and other equipment are at work; RX5808 had not arrived. The board now starts with the corrected M0 bench image. The next wiring step is in [Bench results, October 21](../BANK_2026-10-21.md), with the UART/memory gap above still open.
 
-M0-resultatet bevisar inte TVP, RF, SDRAM, dubbla videovägar eller den nya menyn. Flygvygrenen `ui/flight-view` är fortfarande ett separat ägarbeslut; ingen menygren mergades eller laddades under bänkprovet. Automationen återupptogs inte. Primära och historiska checkouter bevarades; inga paket installerades.
+M0 does not prove TVP, RF, SDRAM, dual video paths or the new menu. The `ui/flight-view` branch remains a separate owner decision; no menu branch was merged or loaded during the bench test. Automation was not resumed. Primary and historical checkouts were preserved; no packages were installed.

@@ -1,17 +1,17 @@
-# XR-glasögon för analog FPV — kompatibilitet (2026-10-01)
+# XR glasses for analog FPV: compatibility (2026-10-01)
 
-Råfiler: `research/raw/xr/` (Reddit via OpenCLI, XREAL-dokumentation). Användarrapporter är inte mätningar om inget annat anges.
+Raw sources are under `research/raw/xr/` (Reddit via OpenCLI and XREAL documentation). User reports below are not measurements unless explicitly stated.
 
-## Slutsats
+## Findings
 
-1. **Mata glasögonen med 1080p60.** Tre oberoende rapporter om att 720p inte fungerar: VITURE Pro XR ("rainbow screen" vid 720p), XREAL XBX ("no signal" vid 720p), VITURE i intofpv-tråden (720p saknas i EDID).
-2. **Undvik 50 Hz.** XREAL:s egen tabell listar bara 60/72/90/120 Hz för alla modeller (gäller utvecklarläget; extern 50 Hz-ingång är inte bekräftad åt något håll). Analog kamera i NTSC, eller konverterare som ger 1080p60 oavsett källa.
-3. **Latens med HDMI→USB-C-kedja:** en användare uppger **45–55 ms vid 1080p60** (VITURE Pro XR + Caddx Ascent VRX + samma typ av HDMI-adapter). intofpv-användaren: ca 60 ms (VITURE, digital HD-källa). En kommentar återger "20–50+ ms extra" från en YouTuber. Ingen av dem beskriver mätmetod. → Ligger nära vårt arbetsmål (≈ 50 ms); mät själv.
-4. **Analog fungerar i praktiken:** en användare kör Skyzone M5-monitorns videoutgång → AV→HDMI-konverterare för ca 5 € (användarens uppgift, läst 2026-10-01) → XR-glasögon och upplevde ingen märkbar latens. Han behövde Skyzones mix-läge eftersom switch-läget tappade bilden vid start — stöd för att mixning spelar roll även här.
+1. **Plan to feed glasses 1080p60.** Three independent reports say 720p did not work: VITURE Pro XR showed a rainbow screen; XREAL XBX showed no signal; and a VITURE user in an intofpv thread said 720p was absent from EDID.
+2. **Avoid assuming 50 Hz support.** XREAL's developer-mode table lists only 60/72/90/120 Hz for all models. External 50 Hz input is unconfirmed either way. Start with an NTSC analog camera or a converter that outputs 1080p60 regardless of source.
+3. **Reported HDMI-to-USB-C chain latency:** one user reports 45–55 ms at 1080p60 (VITURE Pro XR + Caddx Ascent VRX + a similar HDMI adapter); an intofpv user reports about 60 ms (VITURE with a digital HD source). A comment repeats “20–50+ ms extra” from a YouTuber. None describes a measurement method. These reports are near the project's ~50 ms target; measure the actual chain.
+4. **Analog video has been used in practice.** A user connected a Skyzone M5 monitor video output through an approximately €5 AV-to-HDMI converter (reported 2026-10-01) to XR glasses and noticed no latency. They needed Skyzone mix mode because switch mode lost the picture at startup, supporting the relevance of mixing here.
 
-## XREAL-modeller (tillverkarens tabell)
+## XREAL models (manufacturer table)
 
-| Modell | Vikt | Upplösning/öga | FOV | Bildfrekvenser |
+| Model | Weight | Resolution per eye | FOV | Refresh rates |
 |---|---:|---|---:|---|
 | Air | ~77 g | 1920×1080 | 46° | 60, 72 Hz |
 | Air 2 | ~72 g | 1920×1080 | 46° | 60, 72, 90, 120 Hz |
@@ -21,26 +21,14 @@ Råfiler: `research/raw/xr/` (Reddit via OpenCLI, XREAL-dokumentation). Använda
 | One Pro | 87 g | 1920×1080 | 57° | 60, 72, 90, 120 Hz |
 | 1S | 82 g | 1920×1200 | 52° | 60, 72, 90, 120 Hz |
 
-Källa: [docs.xreal.com/XREALDevices/XREAL Glasses](https://docs.xreal.com/XREALDevices/XREAL%20Glasses). XREAL One-serien: "Devices with an HDMI port can be connected … via an HDMI-to-USB-C adapter", kräver DP + 5 V/1 A, inget inbyggt batteri.
+Source: [XREAL device specifications](https://docs.xreal.com/XREALDevices/XREAL%20Glasses). XREAL says One-series devices with HDMI can connect through an HDMI-to-USB-C adapter; the glasses require DisplayPort and 5 V/1 A and have no built-in battery.
 
-## Ström
+## Power, ergonomics, and experiment 1
 
-Glasögonen har inget batteri och matas via USB-C. Adaptern (Guermok i inköpslistan) har en separat 5 V-port (1–1,5 A) som måste vara inkopplad. En användare noterade att USB-C PD-matningen var begränsande med en liten powerbank (intofpv).
+The glasses are USB-C powered with no battery. The Guermok adapter on the purchase list has a separate 5 V port (1–1.5 A) that must be connected. One intofpv user found USB-C PD power limiting with a small power bank.
 
-## Ergonomi och optik (användarrapporter)
+User reports describe the glasses as light, bright, and colorful; the black light shield handles ambient light. When the drone is near and low in the field of view, one user had to concentrate not to focus beyond the image. Air 2 Pro's 46° FOV is narrower than typical FPV goggles; One Pro is 57°.
 
-- Lätta, ljusa, bra färger; ljusläckage hanteras med glasögonens svarta skydd.
-- Fokus: när drönaren är nära och syns i nedre synfältet måste man koncentrera sig för att inte fokusera förbi bilden (intofpv).
-- 46° FOV (Air 2 Pro) är smalare än typiska FPV-goggles; One Pro har 57°.
+Suggested experiment 1 device: used **XREAL Air 2 Pro (SEK 2,800, price observed 2026-10-01)**; manufacturer confirms 60 Hz, and it was the lightest/cheapest option considered. Set the converter to **1080p60**, first test with the camera in NTSC. If 46° feels narrow, consider One Pro later.
 
-## Rekommendation för experiment 1
-
-- **XREAL Air 2 Pro begagnad (2 800 kr, 2026-10-01)**: 60 Hz-stöd bekräftat av tillverkaren, lättast, billigast.
-- Ställ konverteraren på **1080p60**. Testa NTSC-läge på kameran först.
-- Uppgradering senare: One Pro (57° FOV) om 46° känns trångt.
-
-## Öppet (mäts i experimentet)
-
-- Faktisk latens i vår kedja (SpeedyBee → CVBS→HDMI-modul → adapter → Air 2 Pro).
-- Vad glasögonen visar när konverteraren tappar synk (svart, blått, frys).
-- Om Air 2 Pro accepterar 1080p50 (PAL-läge).
+Measure in the experiment: end-to-end latency (SpeedyBee → CVBS-to-HDMI module → adapter → Air 2 Pro); what the glasses show on converter sync loss (black, blue, or frozen); and whether Air 2 Pro accepts 1080p50 in PAL mode.

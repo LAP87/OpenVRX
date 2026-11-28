@@ -1,26 +1,22 @@
-# Divimath SMA-bandpassfilter 5–6 GHz (tips, 2026-10-01)
+# Divimath 5–6 GHz SMA band-pass filter (lead, 2026-10-01)
 
-Källor: [Mads Tech-recension (YouTube, 2026-10-01, 16 min)](https://www.youtube.com/watch?v=zfn4LiLCPos) — transkript i `research/raw/divimath/transcript.txt`; [Divimaths produktsida](https://www.divimath.com/products/divimath-sma-bandpass-filter-5-6ghz). Recensenten fick filtren gratis av Divimath (sägs i videon).
+Sources: [Mads Tech review (YouTube, 2026-10-01)](https://www.youtube.com/watch?v=zfn4LiLCPos) and [Divimath product page](https://www.divimath.com/products/divimath-sma-bandpass-filter-5-6ghz). The reviewer disclosed that Divimath supplied the filters free of charge.
 
-## Fakta
+## Specifications reported
 
-| | Värde | Källa |
+| Item | Value | Source / qualification |
 |---|---|---|
-| Pris | 39,99 USD för 4 st (≈ 10 USD/filter, ≈ 401 kr för paketet) | Divimath, 2026-10-01 |
+| Price | $39.99 for four ($10 each; about SEK 401 per pack) | Divimath, checked 2026-10-01 |
 | Passband | 5–6 GHz | Divimath |
-| Förlust i passbandet | ca 0,5–0,75 dB över 5,3–5,95 GHz; medel 0,65 dB enligt utvecklarna; specens max 1,5–1,7 dB | Divimath; recensionen |
-| Dämpning utanför | 26 dB vid 2,4 GHz, minst 39 dB vid 1,25 GHz | Recensionen (från tillverkarens data, delvis visat på spektrumanalysator) |
-| Montering | SMA i linje mellan antenn och mottagare; 90°-adapter rekommenderas | Divimath |
-| Ursprung | Thailand, NDAA-kompatibel | Divimath |
+| Passband loss | About 0.5–0.75 dB over 5.3–5.95 GHz; developer average 0.65 dB; stated maximum 1.5–1.7 dB | Divimath and review |
+| Out-of-band rejection | 26 dB at 2.4 GHz; at least 39 dB at 1.25 GHz | Review, based on manufacturer data and partly shown on a spectrum analyzer |
+| Installation | SMA inline between antenna and receiver; Divimath recommends a 90° adapter | Divimath |
+| Origin | Thailand; NDAA-compliant | Divimath |
 
-## Vad det hjälper mot — och inte
+The filter can help prevent receiver front-end desensitization from strong signals **outside** 5.8 GHz, such as a nearby high-power 868/900 MHz or 2.4 GHz radio, 2.4 GHz Wi-Fi, or cellular sites. It does not reject interference **inside** the 5.8 GHz band (5 GHz Wi-Fi, other pilots, or wireless cameras). The trade-off is about 0.65 dB passband loss, a small reduction in link margin; the manufacturer suggests a higher-gain antenna if that becomes noticeable.
 
-- **Hjälper:** överstyrning/okänslighet i mottagarens ingångssteg från starka signaler *utanför* 5,8 GHz-bandet: egen radiolänk på 868/900 MHz eller 2,4 GHz med hög effekt nära mottagaren, 2,4 GHz-WiFi, mobilmaster.
-- **Hjälper inte:** störningar *inne i* 5,8 GHz-bandet (5 GHz-WiFi, andra piloter, trådlösa kameror). Recensenten säger själv att man där kan göra lite.
-- Kostnad: ≈ 0,65 dB mindre signal i passbandet — ungefär motsvarande en liten minskning av räckvidd; tillverkaren föreslår antenn med högre förstärkning om det märks.
+## Relevance to OpenVRX
 
-## Relevans för projektet
-
-- **Experiment 1:** valfritt. Om projektägarens radio (Jumper Bumblebee; ELRS-effekt och band ej dokumenterat här) körs med hög effekt nära mottagaren, eller vi flyger i WiFi-tät miljö, kan två filter (ett per antenn på SpeedyBee) ge ett tydligare test av mixningen. Testa A/B: samma flygning med och utan filter.
-- **Rev A / eget mottagarkort:** argument för ett bandpassfilter (keramiskt/SAW) direkt i varje mottagares ingång om vi bygger egen RF-del. Billiga RX5808-moduler har begränsad selektivitet (allmänt känt i hobbyn, ej verifierat här).
-- Frakt och moms till Sverige från Divimath: **ej kontrollerat.**
+- Optional for Experiment 1: if the owner's radio (Jumper Bumblebee; ELRS power and band are not documented here) is operated at high power near the receiver, or in dense Wi-Fi, two filters (one per SpeedyBee antenna) could make a mixer A/B comparison clearer. Compare the same flight with and without filters.
+- If building a custom RF front end, the result supports considering a band-pass (ceramic/SAW) filter at each receiver input. Low-cost RX5808 modules have limited selectivity; that general hobby claim was not independently verified in this note.
+- Shipping and Swedish VAT from Divimath were not checked.

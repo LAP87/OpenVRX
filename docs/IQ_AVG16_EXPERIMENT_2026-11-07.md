@@ -1,22 +1,22 @@
-# AVG16 tar upp fält i modellen, men bilden är ännu inte godkänd
+# AVG16 captures fields in the model, but the image is not accepted
 
-Uppgift 83 prövar exakt ett redan källdefinierat alternativ: Capture(avg=16) i fryst Core `031bba053943ee04ce303ae75b5e701746169c97`. Samma sparade seed2/CN12/7bit PLL-koder som uppgift81–82, COMB1/WHITE_X8=20/bootkontroll på. Ingen ny IQ, parametersökning, producentändring eller defaultändring. AVG8-baslinjen återanvändes från dess sparade resultat och kördes inte om.
+Task 83 tested one source-defined alternative: Capture(avg=16) on frozen Core `031bba053943ee04ce303ae75b5e701746169c97`. It reused the exact saved seed-2/CN12/7-bit PLL codes from tasks 81–82, COMB=1, WHITE_X8=20, original boot control. No new IQ, parameter search, producer/default change. Saved AVG8 baseline was not rerun.
 
-## Fältupptagning och pixelkvalitet är olika resultat
+## Field capture and pixel quality are separate
 
-| Kontroll | Sparad AVG8-baslinje | Första AVG16-fallet |
+| Check | Saved AVG8 | First AVG16 case |
 |---|---:|---:|
-| Utmatade slutna rader | 0 | 723 |
-| Strukturellt giltiga rader | 0 | 723 |
-| Observerade V-armar | 0 | 3 |
-| Utmatade F-faser | inga | båda, 480 respektive 243 rader |
-| Giltiga rader med ursprunglig pixel-RMSE<16 | 0 | 0 |
+| Closed output rows | 0 | 723 |
+| Structurally valid rows | 0 | 723 |
+| Observed V arms | 0 | 3 |
+| Output F phases | none | both: 480 / 243 rows |
+| Valid rows with original pixel RMSE <16 | 0 | 0 |
 
-AVG16 gav tillräcklig fältupptagning för den förbestämda grinden, minst 400 strukturellt giltiga rader, båda F-faser och minst en V-arm. Den grinden är inte bildacceptans. Längre slicermedelvärde påverkar synkdetekteringen; lumaordens pixelkrav har inte flyttats, och inget RMS-fel har korrigerats med offset/gain eller tidsanpassning.
+AVG16 passed the predefined field-capture gate (≥400 structurally valid rows, both F phases, at least one V arm). That is not image acceptance. Pixel thresholds stayed fixed; no RMS offset/gain/timing correction was applied.
 
-Tidsmappningen mot den syntetiska källans radstarter visar dessutom förskjutna radetiketter:
+Source-time mapping also found shifted row labels:
 
-| Utdataradnummer minus källans aktiva radindex | Rader |
+| Output row number minus active source-row index | Rows |
 |---:|---:|
 | −4 | 20 |
 | −3 | 70 |
@@ -24,24 +24,16 @@ Tidsmappningen mot den syntetiska källans radstarter visar dessutom förskjutna
 | −1 | 179 |
 | 0 | 346 |
 
-377 av 723 slutna rader har alltså förskjutet radnummer i denna tidsmappning. Det nya filtervalet löser inte detta eller pixelkvaliteten. Känd startupfråga #34 är inte stängd, och F-fasgrupperna är diagnostik mot källtiden, inte en ny policy för mixerns F-bit.
+Thus 377/723 closed rows were shifted. AVG16 does not resolve startup issue #34, and F-phase groups are diagnostic source-time mapping, not a new mixer F-bit policy.
 
-## Verklig modellnegativ: ta bort V men behåll aktiv video
+## Real model negative: remove V but retain active video
 
-Efter positivfasen skapades en ägd indatakopia där endast de 76 geometriska vertikalintervallen ersattes av vanliga H-rader: 188 sampel med kod 13, resten 22. Alla aktiva källbyten är exakt oförändrade. Den faktiska kopian och hashvärdet bands före en separat första modellfas med samma AVG16.
+After the positive run, an owned input copy replaced only the 76 geometric vertical intervals with ordinary H lines (188 samples code 13, remainder 22). All active source changes were byte-identical. The exact copy/hash was bound before a separate first AVG16 model run. It produced **zero V arms and zero output words**: the model did not fabricate an image from H-only input. This supports the positive field capture depending on vertical sync. It is a real input mutation through the model, not metadata-only assertion or RTL test.
 
-Resultatet blev **noll V-armar och noll utmatade ord**. Modellen fabricerade alltså ingen bild från denna H-signal utan V. Det stöder att den positiva fältupptagningen beror på vertikalsynken. Detta är en faktisk indatamutation som matats genom modellen, inte en metadataassertion eller ett RTL-test.
+## Timing and limits
 
-## Timing
+First H lock came at sample 25,435 for AVG16 vs saved AVG8 at 30,516: 5,081 samples earlier in this case (~127.025 µs at 40 MS/s). This is startup/acquisition behavior, not a general latency gain. A fixed 16-sample boxcar has analytically four more samples group delay than an 8-sample boxcar (0.1 µs at 40 MS/s); it does not determine adaptive slicer edge/lock time. AVG16’s first word appeared 368–377 samples after synthetic H start. AVG8 produced no words to compare; added picture/HDMI latency is unmeasured.
 
-Första H-låset kom vid sampel 25435 med AVG16 mot 30516 i den sparade AVG8-baslinjen: 5081 sampel tidigare i just detta fall, cirka 127,025 µs vid 40 MS/s. Detta är uppstarts-/låsbeteende i den adaptiva modellen, inte en generell latensvinst.
+Positive run 3.474 s, negative 2.778 s, both rc0. Root independently replayed words/markers, original pixel metrics, timestamps/source-row mapping, and actual V mask without importing DUT/primary reader. Six additional owned corruption copies were rejected; same copies rechecked in final. No errors/signals/timeouts/reruns. 264 Git/archive/source files unchanged. Python 3.12.12, stdlib only, no installs.
 
-Ett registrerat 16-sampels rektangulärt medelvärde har analytiskt fyra sampel mer gruppfördröjning än motsvarande åttasampelsmedel, 0,1 µs vid 40 MS/s. Det bestämmer inte den adaptiva slicerns faktiska flank- eller låstid. AVG16:s första ord emitteras 368–377 sampel efter respektive syntetisk H-start. AVG8 har inga ord att jämföra mot; extra faktisk bild-/HDMI-latens är därför inte uppmätt.
-
-## Verifiering och gränser
-
-Första positiva fasen 3,474 s, enda negativa fasen 2,778 s, båda rc0. Root återläste ord/markörer, exakt gamla pixelmått, tidsstämplar, källradsmappning och den faktiska V-masken utan import av DUT eller primärläsare. Sex ytterligare ägda källa-/options-/nod-/falsk kvalitets-/native-/hårdvaruskador avvisades; samma kopior lästes i final. Inga fel, signaler, timeout eller omkörningar.
-
-264 Git-/arkiv-/källfiler är oförändrade. Modellen och RTL-källan har redan AVG-parametern; dess statiska förekomst är inte ett bevis på en fungerande FPGA-konfiguration med 16. Ingen HDL, place-and-route eller hårdvara kördes och ingen Core-commit gjordes. Produktionsdefault är fortsatt 8; det stoppade rådet har inte återstartats.
-
-[Maskinläsbart resultat](IQ_AVG16_EXPERIMENT_2026-11-07.json) och [exakta experimenthjälpare](../research/experiments/iq_avg16_2026-11-07/) finns sparade. Resultatet motiverar en separat första RTL-kontroll av det existerande parameteralternativet och kvarstående radetiketter, innan någon produktionsändring övervägs. Det är inte ett skäl att prova fler medelvärden tills ett mått blir grönt.
+[Machine-readable result](IQ_AVG16_EXPERIMENT_2026-11-07.json) and [experiment helpers](../research/experiments/iq_avg16_2026-11-07/) are saved. Model already has AVG parameter; static presence proves no working FPGA configuration. No HDL, place-and-route, hardware, or Core commit; production default remains 8 and stopped design council did not restart. Next step, if authorized, is a separate first RTL check of existing parameter and shifted labels, not a sweep of more averaging windows until a metric passes.

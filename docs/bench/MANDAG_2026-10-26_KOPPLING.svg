@@ -1,26 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1060" viewBox="0 0 1280 1060" role="img" aria-labelledby="title desc">
-<title id="title">Koppling för måndag 26 oktober: XIAO C5 till Tang Nano 20K</title>
-<desc id="desc">Sex 3,3-volts dataledare och en klocka från det frysta C5-bygget 388d2d1 med GPIO2-patch till Tang-kortets digitala B-ingång. Gemensam jord, separat USB-matning, ingen sammankoppling av matningsstiften.</desc>
+<title id="title">October 26 bench wiring from XIAO C5 to Tang Nano 20K</title>
+<desc id="desc">Six 3.3 V data lines and one clock connect patched C5 build 388d2d1 to the Tang digital B input. The boards share ground and use separate USB supplies. Leave the power pins unconnected.</desc>
 <style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#17283c}.h{font-size:30px;font-weight:700}.sub{font-size:19px}.pin{font-size:20px}.small{font-size:17px}.bold{font-weight:700}</style>
 <rect width="1280" height="1060" fill="#fff"/>
 <rect width="1280" height="128" fill="#eaf2f8"/>
-<text x="40" y="49" class="h">Digital kanal B — koppling för måndagens prov</text>
-<text x="40" y="84" class="sub">Endast C5VRX 388d2d1 + privat GPIO2-klockpatch · M4 DIGIN ur 6b845e8</text>
-<text x="40" y="112" class="small">Elektriskt schema. Inte fysisk stiftordning eller en ritning av kortens ovansidor.</text>
+<text x="40" y="49" class="h">Digital channel B wiring for the October 26 test</text>
+<text x="40" y="84" class="sub">C5VRX 388d2d1 with the private GPIO2 clock patch · M4 DIGIN from 6b845e8</text>
+<text x="40" y="112" class="small">Oct 28 correction: locate printed pin 76 for D4 and check continuity with power off. The header position previously used was ground.</text>
 <rect x="38" y="155" width="360" height="580" rx="12" fill="#f1f7fb" stroke="#55778d" stroke-width="2"/>
 <rect x="862" y="155" width="380" height="580" rx="12" fill="#f0f8f3" stroke="#4f8061" stroke-width="2"/>
 <text x="60" y="190" class="sub bold">XIAO ESP32-C5</text>
-<text x="60" y="217" class="small">Utgångar · 3,3 V-logik</text>
+<text x="60" y="217" class="small">Outputs · 3.3 V logic</text>
 <text x="884" y="190" class="sub bold">Tang Nano 20K · rev 3923</text>
-<text x="884" y="217" class="small">Ingångar · dekoder B:s kontakt J5</text>
+<text x="884" y="217" class="small">Inputs · decoder B connector J5</text>
 
 <text x="60" y="281" class="pin">MTMS / GPIO2</text>
 <text x="884" y="281" class="pin">J5-4 / PIN80</text>
 <path d="M398 274 H862" fill="none" stroke="#b44124" stroke-width="3"/>
 <circle cx="398" cy="274" r="5" fill="#b44124"/><circle cx="862" cy="274" r="5" fill="#b44124"/>
-<rect x="505" y="248" width="250" height="23" fill="#fff"/><text x="630" y="266" text-anchor="middle" class="small bold">KLOCKA 40 MHz</text>
+<rect x="505" y="248" width="250" height="23" fill="#fff"/><text x="630" y="266" text-anchor="middle" class="small bold">40 MHz CLOCK</text>
 <text x="60" y="335" class="pin">D4 / GPIO23</text>
-<text x="884" y="335" class="pin">J5-3 / PIN76</text>
+<text x="884" y="335" class="pin">Printed PIN76</text>
 <path d="M398 328 H862" fill="none" stroke="#1464a0" stroke-width="3"/>
 <circle cx="398" cy="328" r="5" fill="#1464a0"/><circle cx="862" cy="328" r="5" fill="#1464a0"/>
 <rect x="505" y="302" width="250" height="23" fill="#fff"/><text x="630" y="320" text-anchor="middle" class="small bold">D0 · bit 0</text>
@@ -53,21 +53,21 @@
 <text x="884" y="659" class="pin">J5-2 / GND</text>
 <path d="M398 652 H862" fill="none" stroke="#263947" stroke-width="3"/>
 <circle cx="398" cy="652" r="5" fill="#263947"/><circle cx="862" cy="652" r="5" fill="#263947"/>
-<rect x="505" y="626" width="250" height="23" fill="#fff"/><text x="630" y="644" text-anchor="middle" class="small bold">GEMENSAM JORD</text>
-<text x="60" y="706" class="small">MTMS är en pad på baksidan.</text>
-<text x="884" y="706" class="small">PINxx = FPGA:ns kapselstift.</text>
+<rect x="505" y="626" width="250" height="23" fill="#fff"/><text x="630" y="644" text-anchor="middle" class="small bold">COMMON GROUND</text>
+<text x="60" y="706" class="small">MTMS is a pad on the reverse side.</text>
+<text x="884" y="706" class="small">PINxx identifies the FPGA package pin.</text>
 <rect x="38" y="759" width="560" height="97" rx="10" fill="#fff4df" stroke="#b68a3f"/>
-<text x="58" y="790" class="sub bold">Matning och ledare</text>
-<text x="58" y="818" class="small">Egen USB till varje kort. Endast signaljord länkas.</text>
-<text x="58" y="843" class="small">Inga 5 V på signalerna. Länka inte 3V3 / 5V-stiften.</text>
+<text x="58" y="790" class="sub bold">Power and signals</text>
+<text x="58" y="818" class="small">Power each board by USB. Share signal ground only.</text>
+<text x="58" y="843" class="small">Use 3.3 V logic. Leave the 3V3 and 5V pins separate.</text>
 <rect x="622" y="759" width="620" height="97" rx="10" fill="#fff4df" stroke="#b68a3f"/>
-<text x="642" y="790" class="sub bold">Före start</text>
-<text x="642" y="818" class="small">Ström av vid koppling. TVP B och DAC-last bortkopplade.</text>
-<text x="642" y="843" class="small">Korta trådar + jordretur. Verifiera 40 MHz med prob.</text>
+<text x="642" y="790" class="sub bold">Before power-up</text>
+<text x="642" y="818" class="small">Power off for wiring. Disconnect TVP B and the DAC load.</text>
+<text x="642" y="843" class="small">Use short wires and a ground return. Probe the 40 MHz clock.</text>
 <rect x="38" y="878" width="1204" height="110" rx="10" fill="#eaf2f8"/>
-<text x="58" y="910" class="sub bold">Bildvägen i första provet</text>
-<text x="58" y="945" class="pin">Kamera → sändare → RF → C5 → sex bitar + klocka → M4 DIGIN → HDMI-skärm</text>
-<text x="58" y="975" class="small">Bara gråskala förväntas. LED 2 visar rader, inte godkänd färg eller tvåkanalsmixning.</text>
-<text x="40" y="1020" class="small">Källa: Core 6b845e8, m4_dual_mix.cst + BRINGUP. Följ även körschemats versions- och filkontroll.</text>
-<text x="40" y="1047" class="small">Klockan byter data på fallande flank; FPGA:n samplar på stigande. Nyare C5-main ingår inte i provet.</text>
+<text x="58" y="910" class="sub bold">First test signal path</text>
+<text x="58" y="945" class="pin">Camera → transmitter → RF → C5 → six bits + clock → M4 DIGIN → HDMI display</text>
+<text x="58" y="975" class="small">Expect grayscale. LED 2 indicates line activity. Colour and dual-channel mixing require separate checks.</text>
+<text x="40" y="1020" class="small">Source: Core 6b845e8, m4_dual_mix.cst and BRINGUP. Verify the versions and files in the test procedure.</text>
+<text x="40" y="1047" class="small">Data changes on the falling edge. The FPGA samples on the rising edge. This diagram applies to the listed C5 build.</text>
 </svg>

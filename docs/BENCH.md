@@ -214,6 +214,16 @@ Verktyget hittar parfasen (vilken sampelparitet som börjar ett par), räknar pe
 
 Kört 2026-11-03 på Core-fixturen `gateware/vectors/digin_bench_2026-10-28_1251.hex` (65 536 sampel, 32 768 par, parfas 0, kodmiss 10,855 % här mot 56,267 % på andra pariteten): bit 2 satt bara i andra sampeln i 3 557 par (10,855 %), aldrig bara i första, besked `late-rise`; bitar 0, 1, 3, 4, 5 exakt noll missar, `symmetric`; alla 3 557 kodmissar ligger på bit 2. Samma mönster som bänkdumparna 2026-10-27/28 (5–8 % bara i andra sampeln, då på GPIO11). På bänken: kör verktyget på D3-dumparna från v5.0.573 och svara Twotoz i Twotoz/C5VRX#256 med `--json`-utskriften: försvinner den sena stigande flanken på bit 2 när den ligger på D3/GPIO7 i stället för D6/GPIO11?
 
+### Bänkkoppling av C5-kortet vid 40 MHz (2026-11-28)
+
+Beslut 2026-11-28 (ägaren): löd inte fast utvecklingskorten i kopplingsplattan. Löd stiftlister på korten (eller köp förlödda varianter) och sätt dem i plattan — kortet går då att lyfta ur för omflashning. För en halvpermanent rigg: löd signalkablarna direkt på plattans metallremsor på **undersidan** (bättre än byglingar i hålen vid 40 MHz, lägre induktans) och tejpa som dragavlastning — tejp är inte isolering, håll lödningarna åtskilda.
+
+- Håll busskablarna korta: mätt 2026-10-30 (Twotoz/C5VRX#256) fungerade ~10 cm trådar — data byter på fallande flank, FPGA sampla på stigande. Kortare är bättre.
+- Varje signalkabel med egen GND intill (vridet par eller plattkabel med varannan ledare GND). 33–47 Ω seriemotstånd i C5-änden på varje linje, nära kortet (samma värde triversity använder i sin kopplingstabell) dämpar ringningar.
+- En gemensam, kraftig GND mellan Tang och C5-kortet, stjärnpunkt vid Tangen. Mata C5 via dess USB-C (egen regulator), inte via plattans rails — radion drar strömstötar.
+- Mekanik: Waveshare ESP32-C5-WIFI6-KIT är större och tyngre än XIAO — fäst kortet på en bottenplatta så stiftlisterna inte belastas. Håll antennen (PCB/FPC) fri från trådar och metall.
+- Undvik D6/GPIO11 för timingkritiska bitar (den padden visade 25 ns sen flank i våra fångster 2026-10-27/28; triversity undviker den också). Välj fria GPIO efter stifttabellen i C5VRX-profilen för kortet.
+
 ## Mätt på hårdvara
 
 | Datum | Vad | Resultat |

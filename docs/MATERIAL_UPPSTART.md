@@ -105,5 +105,11 @@ Saknas ännu för M3 och framåt: TVP5150-modulerna (2, helst 3), de två RX5808
 | TVP5150-modul (röd, CP803A-typ) | 1 | dekoder B | den första svarar på I2C-adress 5D; om den nya gör samma gäller `TVP_ADDR=5D` för båda med separata SDA |
 | Seeed XIAO ESP32-C5 | 1 | andra C5VRX-mottagaren | med två kort kan C5VRX-vägen ge två oberoende strömmar till mixern (rådet 2026-10-21, MOTTAGARE_ALTERNATIV avsnitt 3) |
 
+## Beställt 2026-11-28 (ägaren)
+
+| Sak | Antal | Täcker | Anmärkning |
+|---|---:|---|---|
+| Waveshare ESP32-C5-WIFI6-KIT | 2 | bänkprov av IQ-bussen, uppgift 72 | 16 MB flash, fler fria GPIO än XIAO (IQ på stift får plats), valbar extern antenn; C5VRX behöver nytt board-profile/stifttabell för kortet (upstream); köp från tillverkarens egen kanal, inte marknadsplats (jfr RX5808 2026-11-28) |
+
 Finns på jobbet sedan 2026-10-21: Tang Nano 20K rev 3923, en TVP5150-modul CP803A (fungerar), XIAO ESP32-C5 med C5VRX flashad, kopplingsplatta och trådar; DAC-motstånden kommer 2026-10-22.
 

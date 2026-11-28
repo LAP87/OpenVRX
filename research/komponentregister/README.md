@@ -1,8 +1,8 @@
 # OpenVRX komponenter och research
 
-Register över 313 komponent-, projekt- och gränssnittsposter, grundat på
+Register över 315 komponent-, projekt- och gränssnittsposter, grundat på
 projektsamtalet, befintliga research-anteckningar och den exporterade rev A BOM:en.
-Uppdaterat 2026-10-08. Alla 114 schemapositioner i BOM-exporten är mappade,
+Uppdaterat 2026-11-28. Alla 114 schemapositioner i BOM-exporten är mappade,
 även generiska delar, testpunkter, monteringshål och DNP-positioner.
 
 [components.csv](components.csv) är registret som ändras. Det innehåller även
@@ -78,7 +78,7 @@ kontroll innan komponentval. Butiker, priser och inköpslänkar ingår inte.
 | Övriga namn i OpenVTX research | 50 |
 | Sändarsidans OSD hårdvara | 7 |
 | Jämförelseprodukter och övriga hårdvarureferenser | 67 |
-| Projekt och verktyg | 31 |
+| Projekt och verktyg | 33 |
 | Gränssnitt och signaler | 16 |
 
 ## Aktuell Core och bänkhårdvara
@@ -408,7 +408,7 @@ kontroll innan komponentval. Butiker, priser och inköpslänkar ingår inte.
 | P005 | OpenOSD-X | analog_osd_firmware / software_project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. SRC22, [SRC23](https://github.com/OpenOSD-X/OpenOSD-X/blob/0fe8cb56a0942acde6039d2d37b3f7823f2f90ca/README.md), [Primärkälla](https://github.com/OpenOSD-X/OpenOSD-X) |
 | P006 | OpenPixelOSD | analog_osd_firmware / software_project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. SRC22, [SRC24](https://github.com/cvetaevvitaliy/OpenPixelOSD/blob/447a11c8e76b7e8b23ae61a8dbe2c5664585ee6c/README.md), [Primärkälla](https://github.com/cvetaevvitaliy/OpenPixelOSD) |
 | P007 | OpenDrone-hw/OpenVTX | analog_vtx_project / project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. SRC22, [SRC25](https://github.com/OpenDrone-hw/OpenVTX/blob/e9415b9973194807b669cee8a1131bee32234ec0/research/rtc6705-replacement.md), [Primärkälla](https://github.com/OpenDrone-hw/OpenVTX) |
-| P008 | C5VRX | analog_receiver_firmware / software_project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. [SRC17](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/research/C5VRX_OCH_OPENDRONE_2026-10-03.md), [Primärkälla](https://github.com/Twotoz/C5VRX) |
+| P008 | C5VRX | analog_receiver_firmware / software_project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. Läst igen 2026-11-28 (SRC31): extern LNA stöds, Clock Pin D10 ger 40 MHz PARLIO-klocka ut (bit 2 flyttad till D3/GPIO7), D32-R2 är standarddemod, bärar-PCB REV C. GPL-3.0-only. [SRC17](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/research/C5VRX_OCH_OPENDRONE_2026-10-03.md), [SRC31](https://github.com/Twotoz/C5VRX/blob/30f506b19e89a5faac4feb1d4744ee00e6e79d29/README.md), [Primärkälla](https://github.com/Twotoz/C5VRX) |
 | P009 | CVBS2HDMI | video_gateware_reference / software_project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. [SRC16](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/research/CVBS2HDMI_2026-10-04.md), [Primärkälla](https://github.com/otanl/CVBS2HDMI) |
 | P010 | FPGA-FPV-scaler | video_gateware_reference / software_project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. [SRC08](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/research/DEKODRAR_KUNSKAPSUNDERLAG_2026-09-30.md), [Primärkälla](https://github.com/rrk1/FPGA-FPV-scaler) |
 | P011 | video_scaler | video_gateware_reference / software_project | Referens | Referensprojekt; kod är inte automatiskt integrerad eller licensgranskad. [SRC08](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/research/DEKODRAR_KUNSKAPSUNDERLAG_2026-09-30.md), [Primärkälla](https://github.com/pthalin/video_scaler) |
@@ -432,6 +432,8 @@ kontroll innan komponentval. Butiker, priser och inköpslänkar ingår inte.
 | P029 | nextpnr-himbaechel | fpga_toolchain / software_project | Används i utvecklingen | Eget projekt eller verktyg i aktuell utveckling. [SRC01](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/README.md) |
 | P030 | Icarus Verilog | simulation_tool / software_project | Används i utvecklingen | Eget projekt eller verktyg i aktuell utveckling. [SRC01](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/README.md) |
 | P031 | cocotb | simulation_tool / software_project | Används i utvecklingen | Eget projekt eller verktyg i aktuell utveckling. [SRC01](https://github.com/LAP87/OpenVRX/blob/8544f23bac9c506f779d32182009ab8153e5f4d2/README.md) |
+| P032 | triversity | analog_receiver_diversity / project | Referens | Officiell C5VRX-variant: tre C5:ers IQ (3+3 bitar, 40 MS/s) förenas med MRC före FM-demod (simulerat +1,6–2,1 dB C/N för två C5:er), Rescue PLL, synk på lågpassad luma, adaptivt brusfilter, FPGA-färg, SDRAM-fältlager, DVR. 2026-11-28: simulerat, ej kört på kort. [SRC29](https://github.com/Twotoz/triversity/blob/7a79d866a134f7c6b49d7b80036ccf9554ae1ba2/README.md), [Primärkälla](https://github.com/Twotoz/triversity) |
+| P033 | raspi4eyes | diversity_display_tool / software_project | Referens | 2x2-tiling av upp till 4 UVC-mottagare på Raspberry Pi; statiskt brus detekteras via kontrastkvot före/efter blur (0,01–0,07 brus, 0,60–0,85 bild) och byts mot svart No Signal som HDZero Event VRX. En commit 2026-06-19; ej provat av oss. [SRC30](https://github.com/zubon2003/raspi4eyes/blob/cffd9912ff33e8f255c45953650918bf292e8a76/README.md), [Primärkälla](https://github.com/zubon2003/raspi4eyes) |
 
 ## Gränssnitt och signaler
 
@@ -486,3 +488,6 @@ kontroll innan komponentval. Butiker, priser och inköpslänkar ingår inte.
 | SRC26 | [Puck rev A schemakälla](https://github.com/LAP87/OpenVRX-Puck/blob/f194c71b19963bf77223c184ab81b3f3406b9f17/design/rev_a/dekoderkort.py) | f194c71b1996 | 2026-10-06 |
 | SRC27 | [Divimath analog VTX produktbeskrivning](https://www.divimath.com/products/divimath-dual-band-analog-vtx). Tillverkarens analogprodukt; ingen komponentlista eller lokal hårdvaruverifiering. | Ingen versionslåsning | 2026-10-06 |
 | SRC28 | Projektägarens leveransuppgift och foto av kamera/VTX-märkning. Ägaruppgift i projektchatt: kamera/VTX ankommit 2026-10-08; Tang Nano väntas 2026-10-09 (ännu ej mottaget). Foton visar kartongetikett 'S2-OSD' och lösblad '5.8G 40CH AIO FPV CAMERA'; endast emballage och blad, inget kretskort. Specifikationer och pinout återges som lösbladets påståenden; ingen hårdvaruidentifikation eller provning. | Ingen versionslåsning; 2026-10-08 | 2026-10-08 |
+| SRC29 | [triversity README](https://github.com/Twotoz/triversity/blob/7a79d866a134f7c6b49d7b80036ccf9554ae1ba2/README.md). Tre XIAO ESP32-C5 sänder rå IQ (3+3 bitar, 40 MS/s) till en Tang Nano 20K som förenar strömmarna före FM-demod (MRC), demodulerar med Rescue PLL, gör synk och färg i FPGA och kan buffra i SDRAM. Simulerat, ej kört på kort 2026-11-28. GPL-3.0-only. | 7a79d866a134; 2026-11-27 | 2026-11-28 |
+| SRC30 | [raspi4eyes README](https://github.com/zubon2003/raspi4eyes/blob/cffd9912ff33e8f255c45953650918bf292e8a76/README.md). Pi-verktyg som lägger upp till 4 UVC-mottagare i 2x2 och svärtar ut statiskt brus (kontrastkvot efter blur: 0,01–0,07 brus, 0,60–0,85 bild). Ingen licens angiven; metoden som idé, ingen kod. | cffd9912ff33; 2026-06-19 | 2026-11-28 |
+| SRC31 | [C5VRX README (v5.0.627)](https://github.com/Twotoz/C5VRX/blob/30f506b19e89a5faac4feb1d4744ee00e6e79d29/README.md). Release c5vrx5-v5.0.627 (2026-11-28). Nytt sedan SRC17: extern LNA stöds (t.ex. Zeenko ZK06-UM, NF ~1 dB, +6,5 dB svagare signal inomhus uppmätt), EXPERIMENTAL Clock Pin D10 ger 40 MHz PARLIO-klocka ut och flyttar DAC-bit 2 till D3/GPIO7, D32-R2 är standarddemod, bärar-PCB REV C. GPL-3.0-only. | 30f506b19e89; 2026-11-27 | 2026-11-28 |

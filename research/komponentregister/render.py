@@ -83,7 +83,7 @@ def render():
 
 Register över {len(parts)} komponent-, projekt- och gränssnittsposter, grundat på
 projektsamtalet, befintliga research-anteckningar och den exporterade rev A BOM:en.
-Uppdaterat 2026-10-08. Alla {len(bom_refs)} schemapositioner i BOM-exporten är mappade,
+Uppdaterat 2026-11-28. Alla {len(bom_refs)} schemapositioner i BOM-exporten är mappade,
 även generiska delar, testpunkter, monteringshål och DNP-positioner.
 
 [components.csv](components.csv) är registret som ändras. Det innehåller även

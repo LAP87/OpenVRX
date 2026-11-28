@@ -1,6 +1,6 @@
 # Underlag i `research/`
 
-En rad per fil: datum, ämne, om den gäller, och vilket beslut eller vilken uppgift den matar. Anteckningarna själva ändras inte; när något i dem har ersatts står det här. Besluten finns i [`docs/BESLUT_2026-10-12.md`](../docs/BESLUT_2026-10-12.md) (numrerade), uppgifterna i arbetsplanerna under `docs/`. Registret gäller 2026-10-19.
+En rad per fil: datum, ämne, om den gäller, och vilket beslut eller vilken uppgift den matar. Anteckningarna själva ändras inte; när något i dem har ersatts står det här. Besluten finns i [`docs/BESLUT_2026-10-12.md`](../docs/BESLUT_2026-10-12.md) (numrerade), uppgifterna i arbetsplanerna under `docs/`. Registret gäller 2026-11-28.
 
 "Rensad 2026-10-12" betyder att butiker, butikslänkar och odaterade priser togs bort enligt inköpsregeln (uppgift 8b), inget annat. Status: **gällande**, **delvis ersatt** (vad), **ersatt av** (vad), **historisk** (sparad som underlag, inget att göra).
 
@@ -38,11 +38,16 @@ En rad per fil: datum, ämne, om den gäller, och vilket beslut eller vilken upp
 
 | Fil | Datum | Ämne | Status | Matar |
 |---|---|---|---|---|
-| [komponentregister/README.md](komponentregister/README.md) | 2026-10-06, uppdaterad 2026-10-08 | Läsvy över 313 poster (komponenter, projekt, gränssnitt) och rev A-BOM:ens positioner | delvis ersatt: BOM-delen gäller 114 positioner; rev A har 126 delar efter beslut 5 och 7 | — |
-| [komponentregister/components.csv](komponentregister/components.csv) | 2026-10-06, uppdaterad 2026-10-08 | Registret: MPN, livscykel, källa, nästa kontroll | delvis ersatt: som README.md (ADS1115 och den andra ESD-klampen saknas) | — |
-| [komponentregister/sources.csv](komponentregister/sources.csv) | 2026-10-06, uppdaterad 2026-10-08 | 28 källor med version, läsdatum och SHA-256 | gällande (varje rad gäller sin version) | — |
+| [komponentregister/README.md](komponentregister/README.md) | 2026-10-06, uppdaterad 2026-11-28 | Läsvy över 315 poster (komponenter, projekt, gränssnitt) och rev A-BOM:ens positioner | delvis ersatt: BOM-delen gäller 114 positioner; rev A har 126 delar efter beslut 5 och 7 | — |
+| [komponentregister/components.csv](komponentregister/components.csv) | 2026-10-06, uppdaterad 2026-11-28 | Registret: MPN, livscykel, källa, nästa kontroll | delvis ersatt: som README.md (ADS1115 och den andra ESD-klampen saknas) | — |
+| [komponentregister/sources.csv](komponentregister/sources.csv) | 2026-10-06, uppdaterad 2026-11-28 | 31 källor med version, läsdatum och SHA-256 | gällande (varje rad gäller sin version) | — |
 | [komponentregister/render.py](komponentregister/render.py) | 2026-10-06, uppdaterad 2026-10-08 | Skriver README.md ur CSV-filerna; `--check` kontrollerar | gällande | — |
 | [raw/goggles_2026-10-12/](raw/goggles_2026-10-12/) (fyra filer, engelska) | 2026-10-12 | Råunderlag till GOGGLES_OCH_XR: bryggor och signalregler, goggles med HDMI-ingång, recensioner med priser från datumet, XR-glasögonens specifikationer | historisk (råunderlag) | GOGGLES_OCH_XR, regel 1–6 och rangordningen |
+
+## Bevakningslista: externa utvecklare (tillagd 2026-11-28)
+
+- **Twotoz** — C5VRX (P008, SRC31) och triversity (P032, SRC29). Nya C5VRX-releaser flera gånger i veckan; IQ-stift och busslayout ändras utan förvarning (ärende #263 bröt DIGIN-tappningen efter v5.0.464). Följ nya releaser innan C5VRX uppgraderas, och triversitys första körning på kort. Clock Pin D10 (40 MHz-klocka ut på D10, bit 2 till D3) och stöd för extern LNA är direkt relevanta för pucken.
+- **zubon2003** — fpvdec (5G8atv-rf-hackrf-decoder), c5-fpga-hdmi (se C5VRX_EKOSYSTEM_2026-11-02), raspi4eyes (P033, SRC30), fpv-band-monitor-c5 och fpv-lcd. FPGA-demod på Tang Primer 25K och brusdetekteringen är de mest lärorika delarna för oss.
 
 ## Rader som ett senare beslut har ändrat
 
